@@ -27305,3 +27305,7 @@ passed; live 20 s after the push (62d710a7aeda); site still 11.7.
 - **After that:** the moon's sounds (Q121).
 - **Open questions:** Q143 (agreed), Q141 and Q142 (live: to try), Q139 (the lab), Q136 and Q130 (site
   11.4: to try), Q134 (site 11.3: to try), Q121, as before otherwise.
+
+## 2026-12-13: Folders moved
+
+Folders moved (developer, 2026-12-13): the software projects now live under `C:\Users\dpark\Documents\SW-Projects\`: the three GP-200 repos and `GP-200-testing` in `Valeton-Pedal-Support\`, `Web-Games`, `Web-Games-testing` and `ai-dev-practices` directly under it. `Documents\GP-200` (backups, patches, reference) stays where it is. Paths in older entries are as they were then; CLAUDE.md has the current ones. Moved by `Documents\SW-Projects\move-projects.ps1` (run with the Claude app closed), which also copied Claude's memory for each project to its new folder's name.

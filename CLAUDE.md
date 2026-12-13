@@ -72,8 +72,8 @@ this is the short version:
 
 | Place | Holds | Lifetime |
 |---|---|---|
-| `C:\Users\dpark\Documents\Web-Games\` (this repo) | code, tests, docs, journal only | permanent (git) |
-| `C:\Users\dpark\Documents\Web-Games-testing\<date>_<topic>\` | one device test session: screenshots, logs | disposable |
+| `C:\Users\dpark\Documents\SW-Projects\Web-Games\` (this repo) | code, tests, docs, journal only | permanent (git) |
+| `C:\Users\dpark\Documents\SW-Projects\Web-Games-testing\<date>_<topic>\` | one device test session: screenshots, logs | disposable |
 
 - Never put test output in the repo folder. Claude's own helper scripts
   stay in its scratchpad.
