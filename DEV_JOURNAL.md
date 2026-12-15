@@ -27541,3 +27541,4 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
   (Q145); the new look on Let's Play! (levels 2-5, the moon; Q141, Q142).
 - **Next:** what the trial finds; the moon's sounds (Q121).
 - **Open questions:** Q145, Q141, Q142, Q139, Q136, Q134, Q130, Q121.
+- **The new skill imported** (developer, on claude.ai in a browser: the old copy deleted, the zip uploaded; the desktop app showed no upload). After an app restart the app's copy (%LOCALAPPDATA%\Claude-Data) holds SKILL.md, WEB-UI.md and REGISTER.md, each identical to ai-dev-practices 757852e (compared, line endings aside), and the Nov 16 copy is gone. Pasting the text no longer works (three files); the steps are in ai-dev-practices README.
