@@ -615,7 +615,7 @@ eee3bc9, zip rebuilt for the developer to upload. Found on the way: the
 `~/.claude/skills` junction (Claude Code's way to the repo's file since 2026-11-17)
 still points at `Documents\ai-dev-practices`, gone since the 2026-12-13 move, so
 sessions have had the older upload, without the 2026-11-17 and 2026-12-14 changes.
-The 12 lessons still waiting above go through the new check at the next review.)
+The 13 lessons still waiting above go through the new check at the next review.)
 
 Earlier: (2026-11-13: "Make a slow device the bar, and adapt to it
 from measurements" (from Q99; the developer asked how to record a lesson
