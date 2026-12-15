@@ -27512,3 +27512,4 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
 - **Seen:** this session loaded an older copy of the skill (no register, none of today's
   clauses): the zip with eee3bc9 and 2ec2f7a isn't imported yet. One rebuilt zip after the audit
   covers all of it.
+- **Decided (developer): "Separate WEB-UI.md"** for the five web/UI rules.
