@@ -123,7 +123,7 @@ test('Topple!: a scene that throws while made clears the notice and busy (review
 // TOP-3: a photo that failed to load is tried again next time, not kept.
 test('Topple!: a failed photo load is forgotten so the next scene retries (review TOP-3)', async () => {
   const src = await read('src/ui/topple-sets.js');
-  const fn = cut(src, 'function loadTex(file) {');
+  const fn = cut(src, 'function loadTex(file, dir = PHOTO_DIR) {');
   let fail = true; const asked = [];
   const loader = { load: (url, ok, _p, err) => { asked.push(url); setTimeout(() => (fail ? err() : ok({ url })), 0); } };
   const loadTex = new Function('ctx', `const { loader, images, PHOTO_DIR } = ctx; ${fn}; return loadTex;`)(

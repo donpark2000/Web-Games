@@ -5,7 +5,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { rng } from '../core/topple.js';
-import { RIBS, rib, ribR } from '../core/cactus.js';   // (the lab's own)
+import { RIBS, rib, ribR } from '../core/cactus.js';
 
 function canvas(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);

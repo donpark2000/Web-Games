@@ -178,7 +178,8 @@ test('drawing: both games watch their frames, start again on a scene or round, l
   // a fixed 4000 characters, which the world tutorial's lines outgrew, 2026-11-17)
   for (const [f, game, start] of [['src/ui/topple.js', 'topple', 'makeTheScene'], ['src/ui/tin-can-alley.js', 'tin-can-alley', 'startRound']]) {
     const js = await read(f);
-    assert.match(js, new RegExp(`drawing = drawWatch\\('${game}', stage, L\\);`), f);
+    // (Topple's watch is over both its drawings, the park's and the moon's: Q142, site 11.9)
+    assert.match(js, game === 'topple' ? /allDrawings = sharedDrawing\(\(\) => \[stage, moon3d\]\);\r?\n  drawing = drawWatch\('topple', allDrawings, / : new RegExp(`drawing = drawWatch\\('${game}', stage, L\\);`), f);
     assert.match(js, /stage\.render\(\);\r?\n  drawing\?\.frame\(performance\.now\(\)\);\r?\n\}/, `${f}: each frame drawn watched`);
     const at = js.indexOf(`function ${start}(`), end = js.slice(at).search(/\r?\n\}\r?\n/);
     assert.ok(at >= 0 && end > 0, `${f}: function ${start} found`);
@@ -189,7 +190,8 @@ test('drawing: both games watch their frames, start again on a scene or round, l
     assert.doesNotMatch(js, /Math\.min\(0\.05, /, `${f}: the old 0.05 s cap`);
   }
   const scene = await read('src/ui/topple-scene.js');
-  assert.match(scene, /setDrawing\(c\) \{ cuts = \{ \.\.\.c \}; return applyCuts\(three, cuts\); \}/);
+  // (no surface left all metal in the light drawing: Q141)
+  assert.match(scene, /setDrawing\(c\) \{ cuts = \{ \.\.\.c \}; const did = applyCuts\(three, cuts\); if \(cuts\.surfaces === 'plain'\) plainMetal\(scene\); return did; \}/);
   // (each scene, each setting, and Hardest's thing that moves as it's made: Q106)
   assert.equal((scene.match(/applyCuts\(three, cuts\);/g) ?? []).length, 4, 'topple-scene: cuts made again on each scene, setting and mover');
   assert.match(await read('src/ui/tin-can-alley-stall.js'), /setDrawing\(c\) \{ return applyCuts\(\{ renderer, scene, sun \}, c\); \}/);

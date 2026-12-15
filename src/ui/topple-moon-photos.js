@@ -1,5 +1,5 @@
 // The Topple Lab's moon in photos (2026-11-22, journal "The lab's moon"):
-// the pictures (topple-lab/data/moon/, its CREDITS.md) and models, and the
+// the pictures (data/topple/moon/, its CREDITS.md) and models, and the
 // materials and shapes made of them for topple-moon.js and
 // topple-moon-looks.js: the ground (a photo of moon dust over a map of
 // craters, hills far off), panelled metal, rock, foil, solar cells, the Earth.
@@ -9,10 +9,10 @@ import { triplanar, smooth } from './topple-tri.js';
 import { loadModels } from './topple-models.js';
 import { groundHeight } from '../core/moon-ground.js';
 
-export const MOON_DIR = 'data/moon/';
+export const MOON_DIR = 'data/topple/moon/';
 const FILES = { dustCol: ['moon_01_col.jpg', 1], dustNor: ['moon_01_nor.jpg'], craters: ['craters.jpg'], plateCol: ['plate_col.jpg', 1], plateNor: ['plate_nor.jpg'], solar: ['solarpanel003_col.jpg', 1], foilNor: ['foil002_nor.jpg'], earth: ['earth.jpg', 1] };
-// The rock's photo is levels 3 and 5's (data/levels/).
-const ROCK = ['data/levels/rock_boulder_dry_col.jpg', 'data/levels/rock_boulder_dry_nor.jpg'];
+// The rock's photo is levels 3 and 5's (data/topple/levels/).
+const ROCK = ['data/topple/levels/rock_boulder_dry_col.jpg', 'data/topple/levels/rock_boulder_dry_nor.jpg'];
 
 const loader = new THREE.TextureLoader();
 const load = (url, colour) => new Promise((ok, fail) => loader.load(url, t => {

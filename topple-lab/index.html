@@ -12,84 +12,26 @@
 <meta name="apple-mobile-web-app-title" content="Topple Lab">
 <link rel="stylesheet" href="../css/site.css">
 <style>
-  .labnote { margin: 0; font-size: 17px; line-height: 1.4; }
-  .labtry { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.5; }
+  .labnote { margin: 0 auto; font-size: 18px; line-height: 1.45; max-width: 30em; text-align: center; }
+  .home h1 { text-align: center; }
   .home .games { grid-template-columns: minmax(220px, 300px); justify-content: center; }
-  .labstop { font-size: 20px; text-align: center; }
 </style>
-<!-- the import map: made by tools/topple-lab.js (node tools/offline.js) -->
-<script type="importmap">
-{
-  "imports": {
-    "./src/": "../src/",
-    "./src/core/cactus.js": "./src/core/cactus.js",
-    "../src/core/cactus.js": "./src/core/cactus.js",
-    "./src/core/fir.js": "./src/core/fir.js",
-    "../src/core/fir.js": "./src/core/fir.js",
-    "./src/core/model-data.js": "./src/core/model-data.js",
-    "../src/core/model-data.js": "./src/core/model-data.js",
-    "./src/core/moon-ground.js": "./src/core/moon-ground.js",
-    "../src/core/moon-ground.js": "./src/core/moon-ground.js",
-    "./src/core/park-ground.js": "./src/core/park-ground.js",
-    "../src/core/park-ground.js": "./src/core/park-ground.js",
-    "./src/core/release.js": "./src/core/release.js",
-    "../src/core/release.js": "./src/core/release.js",
-    "./src/core/shared-drawing.js": "./src/core/shared-drawing.js",
-    "../src/core/shared-drawing.js": "./src/core/shared-drawing.js",
-    "./src/core/version.js": "./src/core/version.js",
-    "../src/core/version.js": "./src/core/version.js",
-    "./src/ui/look3d.js": "./src/ui/look3d.js",
-    "../src/ui/look3d.js": "./src/ui/look3d.js",
-    "./src/ui/topple-cactus.js": "./src/ui/topple-cactus.js",
-    "../src/ui/topple-cactus.js": "./src/ui/topple-cactus.js",
-    "./src/ui/topple-fir.js": "./src/ui/topple-fir.js",
-    "../src/ui/topple-fir.js": "./src/ui/topple-fir.js",
-    "./src/ui/topple-models.js": "./src/ui/topple-models.js",
-    "../src/ui/topple-models.js": "./src/ui/topple-models.js",
-    "./src/ui/topple-moon-looks.js": "./src/ui/topple-moon-looks.js",
-    "../src/ui/topple-moon-looks.js": "./src/ui/topple-moon-looks.js",
-    "./src/ui/topple-moon-photos.js": "./src/ui/topple-moon-photos.js",
-    "../src/ui/topple-moon-photos.js": "./src/ui/topple-moon-photos.js",
-    "./src/ui/topple-moon.js": "./src/ui/topple-moon.js",
-    "../src/ui/topple-moon.js": "./src/ui/topple-moon.js",
-    "./src/ui/topple-scene.js": "./src/ui/topple-scene.js",
-    "../src/ui/topple-scene.js": "./src/ui/topple-scene.js",
-    "./src/ui/topple-sets.js": "./src/ui/topple-sets.js",
-    "../src/ui/topple-sets.js": "./src/ui/topple-sets.js",
-    "./src/ui/topple-tri.js": "./src/ui/topple-tri.js",
-    "../src/ui/topple-tri.js": "./src/ui/topple-tri.js",
-    "./src/ui/topple.js": "./src/ui/topple.js",
-    "../src/ui/topple.js": "./src/ui/topple.js"
-  }
-}
-</script>
 </head>
 <body>
-<!-- The Topple Lab's home page (DESIGN.md "Topple Lab"): its own, not made
-     from the main site's. Its own address and installed app, not on the
-     main site's home page. -->
+<!-- The Topple Lab, retired (site 11.9, 2026-12-15; DESIGN.md "Topple Lab"):
+     its new look is now Let's Play!'s Topple!. Its pages (index.html,
+     topple.html, log.html) are all this one; goodbye.js clears what the lab
+     kept on the device, its sw.js its offline copies. -->
 <main class="home">
-  <h1>Topple Lab 🧪</h1>
-  <p class="labnote">A copy of Topple! for trying new looks and sounds. Its games, stars and settings are its own: Topple! on Let’s Play! isn’t touched.</p>
+  <h1>Topple Lab has moved</h1>
+  <p class="labnote">Its new look is now in <b>Let’s Play!</b>’s Topple!. This app isn’t needed any more: you can uninstall it (hold its icon, then <b>Uninstall</b> or <b>Remove</b>).</p>
   <div class="games">
-    <a class="game" id="tpLink" href="topple.html">
+    <a class="game" href="../topple.html">
       <span class="pic shot" aria-hidden="true"><img src="../icons/home/topple.webp" alt="" width="150" height="150"></span>
-      Topple! (lab)
+      Topple! on Let’s Play!
     </a>
   </div>
-  <section aria-labelledby="tryTitle">
-    <h2 id="tryTitle">Being tried</h2>
-    <ul class="labtry" id="labTry">
-      <li>The park (level 1) in photos: a real park all round, its ground the photo's own field, real leaves and bark on its tree and bushes, a branch slingshot.</li>
-      <li>The building site (level 2): the yard's own concrete for the ground, photographed barriers, drums and bags of cement round it.</li>
-      <li>Frosty Times (level 3): a real snowy field all round and underfoot, firs with needles and snow, a real stone, cracks in the ice.</li>
-      <li>Cactus Canyon (level 4): the desert photo's own sand underfoot, photographed boulders from the same desert, a ribbed cactus with spines, dry scrub.</li>
-      <li>Star Light (level 5): the snowy field at night, the real moon, sharp stars, pools of coloured light on the snow.</li>
-      <li>The moon (levels 6-10): real moon dust and rocks over craters, hills far off, panelled, worn metal, gold foil, the real Earth; drawn lighter on a slow device, as the park's levels are.</li>
-    </ul>
-  </section>
 </main>
-<footer class="site-foot">© 2026 Donald Parker · Free software under the GPL-3.0 · <a href="https://github.com/donpark2000/Web-Games" target="_blank" rel="noopener">Source code</a><a class="app-version" id="appVersion" href="log.html" hidden></a></footer>
-<script type="module" src="lab/start.js" data-load="../src/ui/offline.js"></script>
+<script type="module" src="goodbye.js"></script>
 </body>
 </html>

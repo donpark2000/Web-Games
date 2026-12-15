@@ -15,8 +15,10 @@ import { CABLE_TOP, DROP_FROM, ZIP_Y, SNOWMAN, MACHINE, MUZZLE_Y, HAT, machineAt
 // Where the crane's cable goes up to (out of sight): the jib; a drop's from
 // higher, over the load hauled up out of sight.
 const cableTop = m => (m.move === 'drop' ? DROP_FROM + 3 : CABLE_TOP);
-import { makeSetting, birds } from './topple-sets.js';
+import { makeSetting, birds, parkPhotos } from './topple-sets.js';
+import { plainMetal } from './topple-models.js';
 import { applyCuts } from './drawcuts.js';
+import { leafLayers, lumps } from '../core/park-ground.js';
 
 // Whether this device can draw 3D: a WebGL canvas can be made.
 export function webglOk() {
@@ -84,48 +86,80 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   const DARK = new THREE.Color('#24502A');
   const leafShape = new THREE.Shape();
   leafShape.moveTo(0, -0.5); leafShape.quadraticCurveTo(0.42, -0.05, 0, 0.5); leafShape.quadraticCurveTo(-0.42, -0.05, 0, -0.5);
-  const leafGeo = new THREE.ShapeGeometry(leafShape, 3);
-  const leafMat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide });
+  const leafGeoDrawn = new THREE.ShapeGeometry(leafShape, 3);
+  const leafMatDrawn = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide });
   const coreMats = {};
   const tmp = new THREE.Object3D(), col = new THREE.Color(), dir = new THREE.Vector3();
-  function leafy(balls, pal, y0, y1, L, shadow = true) {
+  // (the lab's park: `look` { geo, mat } its photo leaf, a plane with the leaf's photo on it)
+  function leafy(balls, pal, y0, y1, L, shadow = true, look = null) {
+    const leafGeo = look?.geo ?? leafGeoDrawn, leafMat = look?.mat ?? leafMatDrawn;
     const g = new THREE.Group(), rand = rng(1 + Math.round(Math.abs(balls[0].at[0] * 7919 + balls[0].at[2] * 104729 + balls.length)));
-    const core = coreMats[pal[0]] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color(pal[0]).lerp(DARK, 0.6), roughness: 1 });
+    // (the lab's bush looks, 2026-11-21: `look` may also give size (leaves
+    // that many times L), ragged (0-1: leaves further in and out, a rougher
+    // outline), inner (a second layer of leaves inside, darker, so a gap
+    // shows leaves, not the core), core (its colour) and coreEnv (its
+    // reflections; 0: a matt shade), bright (the tints that many times
+    // brighter), contact (a soft shade on the ground under it, 0-1), lumps (its
+    // outline in and out by up to that much of a ball's radius, in lumps),
+    // topLight (leaves facing up that much lighter, as the sun and sky light
+    // a bush's top))
+    const Lk = L * (look?.size ?? 1), topLight = look?.topLight ?? 0;
+    const lump = lumps(rand, look?.lumps ?? 0);   // (the same each time for the same balls)
+    // (the photo leaves' core: a shade, the photo leaf's green darkened; their tints are near white)
+    const coreColour = look ? look.core ?? '#5C7A3C' : pal[0], coreEnv = look?.coreEnv ?? 1;
+    const core = coreMats[coreColour + coreEnv] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color(coreColour).lerp(DARK, look ? (look.core ? 0 : 0.85) : 0.6), roughness: 1, envMapIntensity: coreEnv });   // (a look's own core colour as it is)
     for (const b of balls) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(b.r * CORE, 14, 10), core);
       m.position.set(...b.at); m.castShadow = shadow; m.receiveShadow = true; g.add(m);
     }
     const inOther = (p, self) => balls.some(o => o !== self && Math.hypot(p[0] - o.at[0], p[1] - o.at[1], p[2] - o.at[2]) < o.r * 0.86);
     const spots = [];
-    for (const b of balls) {
-      const n = Math.round(4 * Math.PI * b.r * b.r / (L * L * 0.5));
+    for (const [from, spread, shade, size] of leafLayers(look ?? {})) for (const b of balls) {
+      const n = Math.round((look?.density ?? 1) * 4 * Math.PI * (b.r * size) ** 2 / (Lk * Lk * 0.5));
       for (let i = 0; i < n; i++) {
         const u = rand() * 2 - 1, a = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u), d = [s * Math.cos(a), u, s * Math.sin(a)];
-        const k = b.r * (0.93 + 0.14 * rand()), p = [b.at[0] + d[0] * k, b.at[1] + d[1] * k, b.at[2] + d[2] * k];
+        const k = b.r * (from + spread * rand() + lump(d)), p = [b.at[0] + d[0] * k, b.at[1] + d[1] * k, b.at[2] + d[2] * k];
         if (p[1] < 0.02 || inOther(p, b)) continue;
-        spots.push([p, d]);
+        spots.push([p, d, shade]);
       }
     }
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, spots.length);
-    const cols = pal.map(c => new THREE.Color(c));
-    spots.forEach(([p, d], i) => {
+    const cols = pal.map(c => new THREE.Color(c).multiplyScalar(look?.bright ?? 1));
+    spots.forEach(([p, d, shade], i) => {
       tmp.position.set(...p); tmp.lookAt(dir.set(...p).add(new THREE.Vector3(...d)));
       tmp.rotateZ(rand() * Math.PI * 2); tmp.rotateX((rand() - 0.5) * 1.1);
-      tmp.scale.setScalar(L * (0.8 + 0.5 * rand())); tmp.updateMatrix(); leaves.setMatrixAt(i, tmp.matrix);
-      leaves.setColorAt(i, col.copy(cols[Math.floor(rand() * 3)]).offsetHSL(0, 0, (rand() - 0.5) * 0.06)
-        .lerp(DARK, Math.max(0, Math.min(0.4, 0.4 * (y1 - p[1]) / (y1 - y0)))));
+      tmp.scale.setScalar(Lk * (0.8 + 0.5 * rand())); tmp.updateMatrix(); leaves.setMatrixAt(i, tmp.matrix);
+      leaves.setColorAt(i, col.copy(cols[Math.floor(rand() * 3)]).offsetHSL(0, 0, (rand() - 0.5) * 0.06).multiplyScalar(1 + topLight * Math.max(0, d[1]))
+        .lerp(DARK, Math.max(shade, Math.min(0.4, 0.4 * (y1 - p[1]) / (y1 - y0)))));
     });
     leaves.castShadow = shadow; leaves.receiveShadow = true; g.add(leaves);
+    if (look?.contact) g.add(contactShade(balls, look.contact));
     g.userData.leaves = spots.length;
     return g;
+  }
+  // A soft shade on the ground under a bush (the lab's bush looks): darkest
+  // under its middle, fading out a little past its edge; `a` how dark at most.
+  let contactTex = null;
+  const contactMats = {};
+  function contactShade(balls, a) {
+    contactTex ??= canvasTex(128, 128, (g, w, h) => {
+      const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    const xs = balls.flatMap(b => [b.at[0] - b.r, b.at[0] + b.r]), zs = balls.flatMap(b => [b.at[2] - b.r, b.at[2] + b.r]);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactMats[a] ??= new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: a, depthWrite: false, fog: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2); m.scale.set((x1 - x0) * 1.25, (z1 - z0) * 1.4, 1);
+    return m;
   }
   // (a tree's clump drawn as a little bush: clumpBalls, in src/core/topple.js)
   const BUSH_GREENS = ['#3F8A46', '#4C9A50', '#5AA85C'], LEAF_GREENS = ['#4F9A55', '#5DAA5E', '#3E8446'];
   const LEAF = 0.075 * SCALE;
   const barkMat = new THREE.MeshStandardMaterial({ color: '#7A5638', roughness: 1 });
   // a tapering limb from a to b, radius r0 to r1
-  function limb(a, b, r0, r1) {
-    const v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, v.length(), 10), barkMat);
+  function limb(a, b, r0, r1, mat = barkMat) {
+    const v = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, v.length(), 10), mat);
     m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
     m.castShadow = m.receiveShadow = true;
     return m;
@@ -140,6 +174,12 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   const farGroup = new THREE.Group(), birdGroup = new THREE.Group();
   parkGroup.add(farGroup, birdGroup);
   let bare = false;
+  // Topple Lab 0.2 (Q139): the park in photos (topple-sets.js parkPhotos: a
+  // 360° photo of a park for the sky and the trees far off, a photo lawn),
+  // loaded the first time level 1 is drawn; undefined until they have
+  // loaded (the park drawn as before meanwhile, or if they can't load: the
+  // drawn lawn and trees far off are kept for that).
+  let parkPhoto, drawnLawn = null;
   {
     const lawn = canvasTex(64, 256, (g, w, h) => {
       g.fillStyle = '#8DBE72'; g.fillRect(0, 0, w, h / 2);
@@ -149,6 +189,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     }, [60, 60]);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: lawn, roughness: 1 }));
     m.rotation.x = -Math.PI / 2; m.receiveShadow = true; parkGroup.add(m);
+    drawnLawn = m;
     // the trees far off (FAR_TREES): the same leaves 4 times as big (they
     // still read from that far), casting no shadow (out of the shadows' reach
     // anyway); the trunk up into the clump's middle
@@ -228,12 +269,13 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   }
   // A tree: the trunk tapering up into the middle clump, a branch from the
   // trunk to each other clump, the clumps little leafy bushes.
-  function tree(p) {
-    const g = new THREE.Group(), [mid, ...side] = p.clumps, base = new THREE.Vector3(...p.at);
-    g.add(limb(base, new THREE.Vector3(...mid.at), p.r, p.r * 0.55));
-    for (const c of side) g.add(limb(new THREE.Vector3(...c.from), new THREE.Vector3(...c.at), p.r * 0.5, p.r * 0.28));
+  // (pk: the lab's park photos, or null: drawn as before)
+  function tree(p, pk = null) {
+    const g = new THREE.Group(), [mid, ...side] = p.clumps, base = new THREE.Vector3(...p.at), bark = pk?.barkMat ?? barkMat;
+    g.add(limb(base, new THREE.Vector3(...mid.at), p.r, p.r * 0.55, bark));
+    for (const c of side) g.add(limb(new THREE.Vector3(...c.from), new THREE.Vector3(...c.at), p.r * 0.5, p.r * 0.28, bark));
     const { balls } = treeBalls(p);
-    const leaves = leafy(balls, LEAF_GREENS, Math.min(...balls.map(b => b.at[1] - b.r)), Math.max(...balls.map(b => b.at[1] + b.r)), LEAF);
+    const leaves = leafy(balls, pk?.leaves.tree ?? LEAF_GREENS, Math.min(...balls.map(b => b.at[1] - b.r)), Math.max(...balls.map(b => b.at[1] + b.r)), LEAF, true, pk?.leaves);
     g.add(leaves); g.userData.leaves = leaves.userData.leaves;
     return g;
   }
@@ -244,16 +286,17 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     const t0 = performance.now();
     for (const m of built) {
       scene.remove(m);
-      m.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== leafGeo) o.geometry.dispose(); });
+      m.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== leafGeoDrawn && o.geometry !== parkPhoto?.leaves.geo) o.geometry.dispose(); });
     }
     built = []; blockMeshes = [];
     let leaves = 0;
+    const pk = !set && parkPhoto ? parkPhoto : null;   // the lab's park in photos
     for (const p of parts.props) {
       let m;
       if (p.part === 'bush') {
         const ys = p.balls.map(b => b.at[1] + b.r);
-        m = leafy(p.balls, BUSH_GREENS, 0, Math.max(...ys), LEAF); scene.add(m);
-      } else if (p.part === 'tree') { m = tree(p); scene.add(m); } else if (p.part === 'board') m = box(p, [boardMat, boardMat, frameMat, frameMat, frameMat, frameMat], false);
+        m = leafy(p.balls, pk?.bushLeaves?.tints ?? pk?.leaves.bush ?? BUSH_GREENS, 0, Math.max(...ys), LEAF, true, pk?.bushLeaves ?? pk?.leaves); scene.add(m);
+      } else if (p.part === 'tree') { m = tree(p, pk); scene.add(m); } else if (p.part === 'board') m = box(p, [boardMat, boardMat, frameMat, frameMat, frameMat, frameMat], false);
       else if (p.part === 'pole' || p.part === 'arm') m = box(p, postMat);   // the backboard's pole and arm
       else { m = set?.thing(p) ?? new THREE.Group(); scene.add(m); }   // levels 2-4's things
       leaves += m.userData.leaves || 0;
@@ -276,11 +319,12 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     const { min, max } = parts.bounds;
     const c = new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
     const R = Math.max(max[0] - min[0], max[2] - min[2], max[1] - min[1]) * 0.75 + 0.5 + 1.2 * SCALE;
-    const sd = set?.sun ?? [1.4, 4.2, 2.6];
+    const sd = set?.sun ?? pk?.sun ?? [1.4, 4.2, 2.6];   // (the lab's park: the photo's sun)
     sun.position.set(c.x + sd[0] * SCALE, sd[1] * SCALE + 1, c.z + sd[2] * SCALE); sun.target.position.copy(c);
     Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.5, far: 12 * SCALE + 6 });
     sun.shadow.camera.updateProjectionMatrix();
     applyCuts(three, cuts);   // the new blocks' and things' surfaces too
+    if (cuts.surfaces === 'plain') plainMetal(scene);
     return { leaves, ms: Math.round(performance.now() - t0) };
   }
 
@@ -353,7 +397,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   let moverMeshes = [];
   const chainMat = new THREE.MeshStandardMaterial({ color: '#3A3D40', roughness: 0.5, metalness: 0.6 });
   const hookMat = new THREE.MeshStandardMaterial({ color: '#E8B22A', roughness: 0.5, metalness: 0.3 });
-  const girderMat = new THREE.MeshStandardMaterial({ color: '#E0641F', roughness: 0.5, metalness: 0.35 });
+  const girderPlain = new THREE.MeshStandardMaterial({ color: '#E0641F', roughness: 0.5, metalness: 0.35 });
   const brickTex = (rows, cols) => canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#C9C1B4'; g.fillRect(0, 0, w, h);           // mortar
     const bh = h / rows, bw = w / cols;
@@ -366,13 +410,14 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     g.fillStyle = '#2C6FD6';
     for (const sx of [0.27, 0.73]) g.fillRect(w * sx - 7, 0, 14, h);
   });
+  const strapMat = new THREE.MeshStandardMaterial({ color: '#2C62B8', roughness: 0.45 });
   const brickSide = new THREE.MeshStandardMaterial({ map: brickTex(6, 4), roughness: 0.85 });
   const brickTop = new THREE.MeshStandardMaterial({ map: brickTex(4, 4), roughness: 0.85 });
-  const palletMat = new THREE.MeshStandardMaterial({ color: '#B98A55', roughness: 0.9 });
+  const palletPlain = new THREE.MeshStandardMaterial({ color: '#B98A55', roughness: 0.9 });
   const part = (w, h, d, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); return o; };
   function girders(g, { w, h, d }) {
     // each I-beam: two flanges and a web; two deep, three high, filling the box
-    const bh = h / 3, fd = d / 2 - 0.02, ft = 0.035;
+    const bh = h / 3, fd = d / 2 - 0.02, ft = 0.035, girderMat = set?.moverMats?.girder ?? girderPlain;   // (in its photo)
     for (let row = 0; row < 3; row++) for (const sz of [-1, 1]) {
       const y = -h / 2 + bh * (row + 0.5), z = sz * d / 4;
       g.add(part(w, ft, fd, girderMat, 0, y - bh / 2 + ft / 2 + 0.005, z));
@@ -381,14 +426,16 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     }
   }
   function bricks(g, { w, h, d }) {
-    const ph = 0.12;
+    const ph = 0.12, mm = set?.moverMats, palletMat = mm?.pallet ?? palletPlain;   // (in their photos)
     // the pallet: a deck, three runners under it
     g.add(part(w, 0.03, d, palletMat, 0, -h / 2 + ph - 0.015, 0));
     for (const sx of [-0.42, 0, 0.42]) g.add(part(0.09, ph - 0.03, d, palletMat, sx * w, -h / 2 + (ph - 0.03) / 2, 0));
     // the stack, a little in from the pallet's edges
     const sh = h - ph;
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, sh, d * 0.94), [brickSide, brickSide, brickTop, palletMat, brickSide, brickSide]));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, sh, d * 0.94), mm?.brickSide ? [mm.brickSide, mm.brickSide, mm.brickTop, palletMat, mm.brickSide, mm.brickSide] : [brickSide, brickSide, brickTop, palletMat, brickSide, brickSide]));
     g.children.at(-1).position.y = -h / 2 + ph + sh / 2;
+    // (the blue straps round the photo's bricks)
+    if (mm?.brickSide) for (const sx of [-0.23, 0.23]) g.add(part(0.05, sh + 0.012, d * 0.94 + 0.012, strapMat, sx * w, -h / 2 + ph + sh / 2, 0));
   }
   // The park's (Q106, session 2): a tyre on a rope up to a branch out of
   // sight (the swing's pivot, CABLE_TOP); a black bucket seat on two chains
@@ -451,11 +498,16 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   const bladeMat = new THREE.MeshStandardMaterial({ color: '#C9CED3', roughness: 0.3, metalness: 0.8 });
   const flakeMat = new THREE.MeshStandardMaterial({ color: '#A9DDF7', emissive: '#3C86BA', emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.15 });
   const flakeEdge = new THREE.MeshStandardMaterial({ color: '#2B6A9A', roughness: 0.4 });
-  const machineMat = new THREE.MeshStandardMaterial({ color: '#2F7BD0', roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide });
+  const machinePlain = new THREE.MeshStandardMaterial({ color: '#2F7BD0', roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide });
   const ball = (r, mat, x, y, z, seg = 24) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 2 / 3)), mat); o.position.set(x, y, z); return o; };
+  // (packed snow in its photo, where the setting has it)
+  const snowball3 = (r, x, y, z) => {
+    if (!set?.moverMats?.snow) return ball(r, snowMat, x, y, z, 28);
+    const o = new THREE.Mesh(set.packed(r, Math.round(r * 1000)), set.moverMats.snow); o.position.set(x, y, z); return o;
+  };
   function snowman(g, m) {
     const [b, md, hd] = m.load.shapes, h = m.load.h;
-    for (const sh of [b, md, hd]) g.add(ball(sh.r, snowMat, ...sh.at));
+    for (const sh of [b, md, hd]) g.add(snowball3(sh.r, ...sh.at));
     // coal eyes and buttons, a carrot nose, all facing you (+z)
     const [hx, hy, hz] = hd.at, fr = hd.r;
     for (const sx of [-1, 1]) g.add(ball(0.035, coalMat, hx + sx * 0.09, hy + 0.06, hz + fr * 0.92, 8));
@@ -485,7 +537,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   // turning as it rolls (the look keeps its name 'snowball'; the physics has the head's sphere only)
   function snowball(g, m) {
     const r = m.load.w / 2;
-    g.add(ball(r, snowMat, 0, 0, 0, 28));
+    g.add(snowball3(r, 0, 0, 0));
     for (const sx of [-1, 1]) g.add(ball(r * 0.12, coalMat, sx * r * 0.34, r * 0.2, r * 0.93, 8));
     const nose = new THREE.Mesh(new THREE.ConeGeometry(r * 0.15, r * 0.8, 10), carrotMat); nose.rotation.x = Math.PI / 2; nose.position.set(0, -r * 0.02, r + r * 0.28); g.add(nose);
     for (let k = -2; k <= 2; k++) { const a = k * 0.3; g.add(ball(r * 0.06, coalMat, Math.sin(a) * r * 0.5, -r * 0.3 - Math.cos(a) * r * 0.16 + r * 0.16, r * 0.86, 6)); }
@@ -507,7 +559,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   }
   // The snowball machine: a blue box on skids, a hopper of snow on top, a chute up to the right (its muzzle where the snowballs start)
   function machine(m) {
-    const g = new THREE.Group(), [x, , z] = machineAt(m), { w, h, d } = MACHINE;
+    const g = new THREE.Group(), [x, , z] = machineAt(m), { w, h, d } = MACHINE, machineMat = set?.moverMats?.machine ?? machinePlain;
     g.add(part(w, h * 0.7, d, machineMat, 0, h * 0.35 + 0.08, 0));
     for (const sz of [-1, 1]) g.add(part(w + 0.2, 0.06, 0.08, coalMat, 0, 0.03, sz * d * 0.4));
     const hop = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.28, h * 0.3, 16), machineMat); hop.position.set(-0.08, h * 0.85 + 0.08, 0); g.add(hop);
@@ -532,11 +584,11 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   const HAT_FELTS = [['#A06B45', '#8A5A3B'], ['#D9B77A', '#C4A064'], ['#8E9096', '#777A80']].map(([c, b]) => ({ crown: new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }), brim: new THREE.MeshStandardMaterial({ color: b, roughness: 0.9 }) }));
   const hatBand = new THREE.MeshStandardMaterial({ color: '#3E2A1C', roughness: 0.8 });
   const BRIM_CURL = 0.1;   // how far the hat's brim curls up at its two sides (m); it ends 0.1 m above the flat brim
-  const cartIron = new THREE.MeshStandardMaterial({ color: '#4A4E54', roughness: 0.6, metalness: 0.5 });
-  const cartRust = new THREE.MeshStandardMaterial({ color: '#8A4B2A', roughness: 0.8, metalness: 0.2 });
-  const rockMat = new THREE.MeshStandardMaterial({ color: '#8C8579', roughness: 0.95, flatShading: true });
-  const railMat = new THREE.MeshStandardMaterial({ color: '#5B5750', roughness: 0.5, metalness: 0.6 });
-  const tieMat = new THREE.MeshStandardMaterial({ color: '#6E4E2E', roughness: 0.95 });
+  const cartIronPlain = new THREE.MeshStandardMaterial({ color: '#4A4E54', roughness: 0.6, metalness: 0.5 });
+  const cartRustPlain = new THREE.MeshStandardMaterial({ color: '#8A4B2A', roughness: 0.8, metalness: 0.2 });
+  const rockPlain = new THREE.MeshStandardMaterial({ color: '#8C8579', roughness: 0.95, flatShading: true });
+  const railPlain = new THREE.MeshStandardMaterial({ color: '#5B5750', roughness: 0.5, metalness: 0.6 });
+  const tiePlain = new THREE.MeshStandardMaterial({ color: '#6E4E2E', roughness: 0.95 });
   const vultureMat = new THREE.MeshStandardMaterial({ color: '#3A2F2B', roughness: 0.9 });
   const vultureLight = new THREE.MeshStandardMaterial({ color: '#E9E2D4', roughness: 0.9 });
   const skinMat = new THREE.MeshStandardMaterial({ color: '#D9786A', roughness: 0.8 });
@@ -557,6 +609,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
   }
   function cart(g, m) {
     // drawn at 1.3 x 0.75 x 0.7 and scaled up to the physics' box (1.5 times)
+    const mm = set?.moverMats ?? {}, cartRust = mm.cartSide ?? cartRustPlain, cartIron = mm.cartIron ?? cartIronPlain, rockMat = mm.rock ?? rockPlain, railMat = mm.cartIron ?? railPlain;   // (in photos)
     const k = m.load.w / 1.3, w = 1.3, h = 0.75, d = 0.7, y0 = -h / 2, bodyH = 0.3, by = y0 + 0.22 + bodyH / 2, rand = rng(23);
     g.add(part(w * 0.9, 0.04, d * 0.85, cartRust, 0, y0 + 0.22, 0));
     for (const sz of [-1, 1]) g.add(part(w * 0.92, bodyH, 0.04, cartRust, 0, by, sz * d * 0.42));
@@ -749,8 +802,8 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     if (m.look === 'cart') {
       // the rails across its way (a little past both ends), on sleepers
       const len = 2 * (m.span + 1.5), rails = new THREE.Group();
-      for (const sz of [-1, 1]) rails.add(part(len, 0.05, 0.05, railMat, 0, 0.025, sz * m.load.d * 0.42));
-      for (let x = -len / 2 + 0.2; x < len / 2; x += 0.45) rails.add(part(0.12, 0.03, m.load.d, tieMat, x, 0.015, 0));
+      for (const sz of [-1, 1]) rails.add(part(len, 0.05, 0.05, set?.moverMats?.rail ?? railPlain, 0, 0.025, sz * m.load.d * 0.42));
+      for (let x = -len / 2 + 0.2; x < len / 2; x += 0.45) rails.add(part(0.12, 0.03, m.load.d, set?.moverMats?.tie ?? tiePlain, x, 0.015, 0));
       rails.position.set(m.x0, 0, m.z); rails.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
       scene.add(rails); moverStatic.push(rails);
     }
@@ -906,6 +959,8 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     // The camera ({ pos, look, fov }).
     setCamera(c) {
       camera.position.set(...c.pos); look.set(...c.look); camera.lookAt(look);
+      parkPhoto?.place(c.pos[0], c.pos[2]);   // the photo's ground centred under the camera
+      set?.place?.(c.pos[0], c.pos[2]);   // (levels 2-5's too)
       if (c.fov && Math.abs(c.fov - camera.fov) > 1e-3) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
     },
     // The canvas' size in CSS px; returns its aspect.
@@ -926,14 +981,23 @@ export function makePark3d(canvas, { antialias = true } = {}) {
       if (n > 1 && !sets.has(n)) {
         try { sets.set(n, await makeSetting(n, { renderer, leafy, LEAF, camera, covers: hudCovers, sound: name => onSound?.(name) })); } catch (e) { error = String(e.message ?? e); /* not kept: the next scene tries the photos again (review TOP-3) */ }
       }
+      let park = null;
+      if (n <= 1 && !parkPhoto) {
+        try {
+          parkPhoto = await parkPhotos(renderer);
+          parkGroup.add(parkPhoto.group); drawnLawn.visible = false; parkGroup.remove(farGroup);
+          parkPhoto.place(camera.position.x, camera.position.z);
+          park = { photos: parkPhoto.files, ms: parkPhoto.ms, ...parkPhoto.mode() };
+        } catch (e) { parkPhoto = undefined; error = String(e.message ?? e); /* the park drawn as before; tried again next scene */ }
+      }
       if (set) scene.remove(set.group);
       set = n > 1 ? sets.get(n) ?? null : null;
       level = n;
       parkGroup.visible = !set;
-      if (set) scene.add(set.group);
-      scene.background = set ? set.background : parkSky;
-      scene.environment = set ? set.environment : null;
-      scene.fog = set ? set.fog : null;
+      if (set) { scene.add(set.group); set.place?.(camera.position.x, camera.position.z); }
+      scene.background = set ? set.background : parkPhoto?.background ?? parkSky;
+      scene.environment = set ? set.environment : parkPhoto?.environment ?? null;
+      scene.fog = set ? set.fog : parkPhoto?.fog ?? null;
       hemi.intensity = set ? set.hemi : 1.6;
       // the lights' colours: the day's, or the setting's own (the night's)
       const li = set?.lights;
@@ -946,9 +1010,10 @@ export function makePark3d(canvas, { antialias = true } = {}) {
       scene.remove(held); held = makeBall(); scene.add(held);
       for (const m of ballMeshes.values()) scene.remove(m);
       ballMeshes.clear();
-      for (const m of slingParts) m.material = set ? set.slingMat : m.userData.wood;
+      for (const m of slingParts) m.material = set ? set.slingMat : parkPhoto?.barkMat ?? m.userData.wood;   // (the lab's park: a branch, in its bark)
       applyCuts(three, cuts);   // the setting's sky light and surfaces too
-      return { level: n, photos: !!set, ms: Math.round(performance.now() - t0), ...(set?.nightMs !== undefined ? { nightMs: set.nightMs, skyline: set.skyline } : {}), ...(error ? { error } : {}) };
+      if (cuts.surfaces === 'plain') plainMetal(scene);
+      return { level: n, photos: !!set || (n <= 1 && !!parkPhoto), ...(park ? { park } : {}), ...(set?.lab ? { lab: set.lab } : {}), ms:Math.round(performance.now() - t0), ...(set?.nightMs !== undefined ? { nightMs: set.nightMs, skyline: set.skyline } : {}), ...(error ? { error } : {}) };
     },
     // A block broke (ice shattered, a barrel burst): its pieces fly.
     burst(b, at, q, v) { set?.burst(b, at, q, v); },
@@ -984,7 +1049,10 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     get fxLive() { return set?.fxLive?.() ?? 0; },
     get level() { return level; },
     // level n is drawn in its own photos, or needs none (false: they failed to load; review TOP-3)
-    hasSetting(n) { return n <= 1 || sets.get(n) != null; },
+    // (the lab's park: once its photos are loaded; tried again each scene until then, as levels 2-4)
+    // the lab's park: which ground and sun (topple-sets.js parkPhotos mode), for comparing
+    parkMode(o) { return parkPhoto?.mode(o) ?? null; },
+    hasSetting(n) { return n <= 1 ? !!parkPhoto : sets.get(n) != null; },
     // ms to draw a frame, averaged over n (the log).
     timeDraw(n = 10) {
       const t0 = performance.now();
@@ -1002,7 +1070,7 @@ export function makePark3d(canvas, { antialias = true } = {}) {
     viewEdges,
     // The drawing lighter on a slow device (src/core/drawing.js, Q99): the
     // cuts now and on every scene and setting to come; what changed now.
-    setDrawing(c) { cuts = { ...c }; return applyCuts(three, cuts); },
+    setDrawing(c) { cuts = { ...c }; const did = applyCuts(three, cuts); if (cuts.surfaces === 'plain') plainMetal(scene); return did; },
     // For the speed test (log.html, Q99): the three.js parts it changes,
     // and letting go of the canvas' GPU memory once it's done with.
     three: { renderer, scene, camera, sun },

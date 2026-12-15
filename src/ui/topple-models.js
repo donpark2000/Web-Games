@@ -1,13 +1,13 @@
 // The Topple Lab's photographed models, drawn (2026-11-22): each a small JSON
 // of triangles (src/core/model-data.js) and three pictures (colour, normal,
-// arm: ambient occlusion, roughness and metalness), in topple-lab/data/models/
+// arm: ambient occlusion, roughness and metalness), in data/topple/models/
 // (sources and licence: its CREDITS.md). Loaded once each; scenery only (the
 // physics has none of them).
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { decodeModel } from '../core/model-data.js';
 
-export const MODEL_DIR = 'data/models/';
+export const MODEL_DIR = 'data/topple/models/';
 // Each model: its file's name and its pictures' (the same unless `tex`).
 export const MODELS = {
   barrier: 'concrete_road_barrier',

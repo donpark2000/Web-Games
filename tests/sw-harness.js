@@ -1,6 +1,6 @@
-// A service worker (sw.js, or the Topple Lab's topple-lab/sw.js) run here
+// A service worker (sw.js) run here
 // with a fake cache store and a fake network, for the offline tests
-// (tests/offline.test.js, tests/topple-lab.test.js). Not a test itself.
+// (tests/offline.test.js). Not a test itself.
 import vm from 'node:vm';
 import { withList } from '../tools/offline.js';
 

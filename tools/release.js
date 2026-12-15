@@ -7,19 +7,16 @@
 //   node tools/release.js          -> "ready", or what's missing (exit 1)
 //   node tools/release.js notes    -> the newest release's notes, one line
 //                                     per paragraph or list item (GitHub)
-// The Topple Lab (DESIGN.md "Topple Lab") has release numbers of its own
-// (topple-lab/src/core/release.js), its notes under RELEASES.md's
-// "# Topple Lab" heading, and tags lab-vX.Y; a publish that changes only
-// the lab is a lab release, and the site's release stays as it was:
-//   node tools/release.js lab        -> the same check, for the lab
-//   node tools/release.js lab notes  -> the lab's newest notes
+// The Topple Lab (DESIGN.md "Topple Lab") had release numbers of its own
+// (0.1-0.11: notes under RELEASES.md's "# Topple Lab" heading, tags
+// lab-vX.Y) until it was retired in site 11.9; its notes stay there,
+// apart from the site's.
 
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, readRelease, RELEASE_FILE } from './offline.js';
-import { check as checkLab, LAB } from './topple-lab.js';
 
 export const NOTES_FILE = 'RELEASES.md';
 export const LAB_HEADING = '# Topple Lab';
@@ -65,19 +62,18 @@ export function after(a, b) {
 //   version   the site's version (tools/offline.js)
 //   tags      the repository's git tags
 //   offline   tools/offline.js check()'s problems
-//   lab       true for the Topple Lab's release (its file, notes and tags)
-export function problems({ release, releases, version, tags, offline = [], lab = false }) {
+export function problems({ release, releases, version, tags, offline = [] }) {
   const out = [];
-  const file = lab ? `${LAB}/${RELEASE_FILE}` : RELEASE_FILE;
-  const notes = lab ? `${NOTES_FILE} (${LAB_HEADING})` : NOTES_FILE;
-  const tag = lab ? TAG.lab : TAG.site;
+  const file = RELEASE_FILE;
+  const notes = NOTES_FILE;
+  const tag = TAG.site;
   if (!isRelease(release)) out.push(`${file}: "${release}" is not a release number like 1.0 or 1.2`);
   const top = releases[0];
   if (!top) out.push(`${notes}: no releases`);
   else if (!top.release) out.push(`${notes}: the newest heading isn't "## X.Y (YYYY-MM-DD, version <12 hex>)": ${top.head}`);
   else {
     if (top.release !== release) out.push(`${notes}: the newest release is ${top.release}, ${file} says ${release}`);
-    if (top.version !== version) out.push(`${notes}: ${top.release} says version ${top.version}, the ${lab ? 'lab' : 'site'}'s is ${version}`);
+    if (top.version !== version) out.push(`${notes}: ${top.release} says version ${top.version}, the site's is ${version}`);
     if (!top.notes) out.push(`${notes}: no notes for ${top.release}`);
   }
   const done = tags.filter(t => t.startsWith(tag) && isRelease(t.slice(tag.length))).map(t => t.slice(tag.length));
@@ -96,15 +92,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const lab = args[0] === 'lab';
   if (lab) args.shift();
   const releases = parseReleases(await readFile(path.join(root, NOTES_FILE), 'utf8'), { lab });
-  const name = lab ? 'Topple Lab release' : 'Release';
+  const name = 'Release';
   if (args[0] === 'notes') {
     process.stdout.write(`${unwrap(releases[0]?.notes ?? '')}\n`);
+  } else if (lab) {
+    console.log('The Topple Lab is retired (site 11.9): it has no releases any more.');
+    process.exitCode = 2;
   } else {
-    const release = await readRelease(lab ? path.join(root, LAB) : root);
-    const { version, problems: offline } = lab ? await checkLab(root) : await check(root);
+    const release = await readRelease(root);
+    const { version, problems: offline } = await check(root);
     const tags = execFileSync('git', ['tag', '-l'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
-    const found = problems({ release, releases, version, tags, offline, lab });
-    const tag = lab ? TAG.lab : TAG.site;
+    const found = problems({ release, releases, version, tags, offline });
+    const tag = TAG.site;
     if (found.length) {
       console.log(`${name} ${release} is not ready:\n- ${found.join('\n- ')}`);
       process.exitCode = 1;

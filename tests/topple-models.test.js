@@ -9,9 +9,11 @@ import { readFile, writeFile, mkdtemp, cp, rm, stat, readdir } from 'node:fs/pro
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAB, labFiles } from '../tools/topple-lab.js';
-import { decodeModel } from '../topple-lab/src/core/model-data.js';
-import { groundRings, groundPoint } from '../topple-lab/src/core/park-ground.js';
+import { siteFiles as labFiles } from '../tools/offline.js';
+// (the Topple Lab's, until site 11.9: its files are the site's now)
+const LAB = '.';
+import { decodeModel } from '../src/core/model-data.js';
+import { groundRings, groundPoint } from '../src/core/park-ground.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_TRIS = 1500;                       // a model's triangles
@@ -41,7 +43,7 @@ const pow2 = v => v >= 64 && v <= 1024 && Number.isInteger(Math.log2(v));
 
 // What's wrong with the lab's models at `labRoot`: [] when all's well.
 async function problems(labRoot) {
-  const out = [], dir = path.join(labRoot, 'data/models');
+  const out = [], dir = path.join(labRoot, 'data/topple/models');
   const credits = await readFile(path.join(dir, 'CREDITS.md'), 'utf8').catch(() => '');
   let checked = 0, bytes = 0;
   for (const [name, file] of Object.entries(await models(labRoot))) {
@@ -64,34 +66,34 @@ async function problems(labRoot) {
   return { out, checked, bytes };
 }
 
-test('lab models: each is there, adds up, its pictures too, credited, small enough and saved for offline', async () => {
+test('topple models: each is there, adds up, its pictures too, credited, small enough and saved for offline', async () => {
   const labRoot = path.join(root, LAB);
   const { out, checked, bytes } = await problems(labRoot);
   assert.deepEqual(out, []);
   assert.ok(checked >= 3 && bytes > 100000, `only ${checked} models, ${bytes} bytes checked`);
   const files = await labFiles(labRoot);
-  const saved = files.filter(f => f.startsWith('data/models/'));
-  for (const file of Object.values(await models(labRoot))) for (const end of ['.json', '_col.jpg', '_nor.jpg', '_arm.jpg']) assert.ok(saved.includes(`data/models/${file}${end}`), `${file}${end} not saved for offline`);
+  const saved = files.filter(f => f.startsWith('data/topple/models/'));
+  for (const file of Object.values(await models(labRoot))) for (const end of ['.json', '_col.jpg', '_nor.jpg', '_arm.jpg']) assert.ok(saved.includes(`data/topple/models/${file}${end}`), `${file}${end} not saved for offline`);
   // nothing in the folder that no code names
   const named = new Set(Object.values(await models(labRoot)).flatMap(f => ['.json', '_col.jpg', '_nor.jpg', '_arm.jpg'].map(e => f + e)));
-  for (const f of await readdir(path.join(labRoot, 'data/models'))) assert.ok(f === 'CREDITS.md' || named.has(f), `data/models/${f}: named by no model`);
+  for (const f of await readdir(path.join(labRoot, 'data/topple/models'))) assert.ok(f === 'CREDITS.md' || named.has(f), `data/topple/models/${f}: named by no model`);
 });
 
-test("lab photos: all the lab's own photos and models together under 12 MB", async () => {
+test("topple photos: all the lab's own photos and models together under 12 MB", async () => {
   const labRoot = path.join(root, LAB);
   let bytes = 0, n = 0;
-  for (const f of (await labFiles(labRoot)).filter(f => f.startsWith('data/'))) { bytes += (await stat(path.join(labRoot, f))).size; n++; }
+  for (const f of (await labFiles(labRoot)).filter(f => /^data\/topple\/(levels|models|moon|park)\//.test(f))) { bytes += (await stat(path.join(labRoot, f))).size; n++; }
   assert.ok(n > 10, `only ${n} files found`);
   assert.ok(bytes < MAX_BYTES, `${(bytes / 1048576).toFixed(2)} MB in ${n} files`);
 });
 
-test('lab models: a missing picture, a model that does not add up, and an uncredited one are each reported', async () => {
+test('topple models: a missing picture, a model that does not add up, and an uncredited one are each reported', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'lab-models-'));
   try {
     const copy = path.join(tmp, LAB);
-    await cp(path.join(root, LAB), copy, { recursive: true });
+    for (const p of ['src/ui/topple-models.js', 'data/topple/models']) await cp(path.join(root, p), path.join(copy, p), { recursive: true });
     assert.deepEqual((await problems(copy)).out, []);
-    const dir = path.join(copy, 'data/models'), [first, second, third] = Object.values(await models(copy));
+    const dir = path.join(copy, 'data/topple/models'), [first, second, third] = Object.values(await models(copy));
     await rm(path.join(dir, `${first}_nor.jpg`));
     const J = JSON.parse(await readFile(path.join(dir, `${second}.json`), 'utf8'));
     await writeFile(path.join(dir, `${second}.json`), JSON.stringify({ ...J, tris: J.tris + 1 }));
@@ -107,7 +109,7 @@ test('lab models: a missing picture, a model that does not add up, and an uncred
   } finally { await rm(tmp, { recursive: true, force: true }); }
 });
 
-test('lab models: read back as made: metres, its foot on the ground, its middle over 0, v turned up', () => {
+test('topple models: read back as made: metres, its foot on the ground, its middle over 0, v turned up', () => {
   // one triangle: corners at min, max and half way
   const b64 = a => Buffer.from(a.buffer).toString('base64');
   const J = { asset: 'x', size: [2, 4, 6], verts: 3, tris: 1, uv: [0, 0.2, 1, 0.8],
@@ -120,7 +122,7 @@ test('lab models: read back as made: metres, its foot on the ground, its middle 
   assert.deepEqual([...d.index], [0, 1, 2]);
 });
 
-test("lab ground: its few rings: straight down to straight up, the ground's edge and the horizon among them", () => {
+test("topple ground: its few rings: straight down to straight up, the ground's edge and the horizon among them", () => {
   for (const [h, R] of [[1.7, 120], [1.2, 60]]) {
     const rings = groundRings(h, R);
     assert.ok(rings.length < 20, `${rings.length} rings`);

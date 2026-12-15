@@ -86,10 +86,10 @@ test('topple stars page: a scene won with fewer than 3 stars has Try again for m
 });
 
 test('topple stars page: a game for each difficulty; Start over and Start again keep the stars; the logs say which', () => {
-  assert.match(js, /game = profile \? profile\.games\[profile\.mode\] : null;|let game = profile \? profile\.games\[profile\.mode\] : null;/);
-  assert.match(js, /if \(!game\) \{ game = createGame\(newSeed\(\)\); profile = createProfile\(game\); saveGame\(\); \}/);
+  assert.match(js, /let game = profile \? opened\(profile\.games\[profile\.mode\]\) : null;/);
+  assert.match(js, /if \(!game\) \{ game = opened\(createGame\(newSeed\(\)\)\); profile = createProfile\(game\); saveGame\(\); \}/);
   assert.equal((js.match(/createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\)/g) ?? []).length, 2, 'Start over and the whole game again');
-  assert.match(js, /game = createGame\(newSeed\(\), game\); saveGame\(\)/, 'every level done: a new game keeps the stars (and the levels)');
+  assert.match(js, /game = opened\(createGame\(newSeed\(\), game\)\); saveGame\(\)/, 'every level done: a new game keeps the stars (and the levels)');
   for (const what of ["'how hard picked'", "'map: a scene, straight into play'", "'map: a scene shut'", "'map: unlocking'", "'map: shown'"]) assert.ok(js.includes(`L(${what}`), `not logged: ${what}`);
   // the faces screen says which difficulty carries on
   assert.match(js, /\$\{MODE_INFO\[game\.mode\]\.name\}: \$\{worldOf\(game\.level\)\.name\} level \$\{levelInWorld\(game\.level\)\}/);

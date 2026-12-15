@@ -221,7 +221,7 @@ test('topple page: the tutorial as a world\'s first level is entered, in parts w
   assert.match(js, /const look = spec\.part \? 'bare' : lv;/);
   assert.match(js, /mo\.f = spec\.part \? moonPracticeLander\(spec\.part, /);
   assert.match(sceneJs, /setBare\(on\) \{ bare = !!on; farGroup\.visible = birdGroup\.visible = !bare; return bare; \},/);
-  assert.match(moonJs, /base = n === 'bare' \? null : moonBase\(S, n\);/);
+  assert.match(moonJs, /base = n === 'bare' \? null : moonBase\(S, n, ph\);/);
   // the keys on a computer
   assert.match(js, /\$\('tutSay'\)\.textContent = tutorialSay\(tut, keysToo\(\)\);/);
   // free balls, no stars or hearts, not picked up again after a reload

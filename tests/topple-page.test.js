@@ -49,7 +49,7 @@ test('topple page: How hard? (Q96, Q117): picked on the setup screen, read-only 
   assert.doesNotMatch(page, /id="mapModes"/, 'no picker on the map (Q117)');
   assert.match(css, /\.modes3 \{ display: grid; grid-template-columns: repeat\(3, 1fr\);/);
   assert.match(js, /b\.setAttribute\('aria-pressed', String\(m === game\.mode\)\)/);
-  assert.match(js, /game = profile\.games\[m\] \?\? createGame\(newSeed\(\), null, m\);[\s\S]*?saveGame\(\);\s*L\('how hard picked'/);
+  assert.match(js, /game = opened\(profile\.games\[m\] \?\? createGame\(newSeed\(\), null, m\)\);[\s\S]*?saveGame\(\);\s*L\('how hard picked'/);
   assert.match(js, /createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\)/, 'Start over keeps how hard and the stars');
   assert.match(js, /const secs = dotSeconds\(playMode\(\), round\.used\);/);
   assert.match(js, /const playMode = \(\) => \(tut \? 'normal' : game\.mode\);/, 'the game\'s difficulty, the practice on Normal (Q124)');
@@ -126,7 +126,7 @@ test('topple page: Start again asks one question from play and the map: this sce
   // each answer: a heart; the level's new scenes; a new game keeping only how hard; then straight into play
   assert.match(js, /\$\('againScene'\)\.onclick = \(\) => \{[\s\S]*?sceneOver\(game, false\);[\s\S]*?startScene\(\);/);
   assert.match(js, /\$\('againLevel'\)\.onclick = \(\) => \{[\s\S]*?restartLevel\(game\);\s*parked = null;[\s\S]*?startLevel\(game\.level\);/);
-  assert.match(js, /\$\('againGame'\)\.onclick = \(\) => \{[\s\S]*?game = createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\);[\s\S]*?parked = null;[\s\S]*?startLevel\(1\);/);
+  assert.match(js, /\$\('againGame'\)\.onclick = \(\) => \{[\s\S]*?game = opened\(createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\)\);[\s\S]*?parked = null;[\s\S]*?startLevel\(1\);/);
   for (const what of ["'start again?'", "'start again: no'", "'start again: this scene, a heart lost'", "'start again: the level from scene 1'", "'start again: the whole game from level 1'"]) assert.ok(js.includes(`L(${what}`), `not logged: ${what}`);
 });
 
@@ -181,9 +181,9 @@ test('topple page: a scene being set up: a notice in the middle of the park over
 test('topple page: the game kept on the device for every visit, the scene under way for this one', () => {
   assert.match(js, /export const GAME_KEY = 'web-games-topple-game';/);
   assert.doesNotMatch(js, /GAME_KEY = 'web-games-resume-/, 'a key the old-games cleanup removes');
-  assert.match(js, /readProfile\(JSON\.parse\(storage\?\.getItem\(GAME_KEY\)/);
+  assert.match(js, /readProfile\(JSON\.parse\(storage\?\.getItem\(SAVE_KEY\)/);
   // one game for each difficulty (Q116), saved with the one being played
-  assert.match(js, /profile\.games\[game\.mode\] = game;\s*profile\.mode = game\.mode;\s*try \{ storage\?\.setItem\(GAME_KEY, JSON\.stringify\(profile\)\)/);
+  assert.match(js, /profile\.games\[game\.mode\] = game;\s*profile\.mode = game\.mode;\s*try \{ storage\?\.setItem\(SAVE_KEY, JSON\.stringify\(profile\)\)/);
   // a level opened as the game is read (one finished in 10.0, which had four): in the log
   assert.match(js, /if \(game && game\.reached > was\) L\('level opened: the one after a level done'/);
   // kept as each scene ends, before its card shows
@@ -296,7 +296,7 @@ test('topple page: Start over from level 1 asks first, then a new game with only
   assert.match(js, /\$\('overBtn'\)\.hidden = game\.reached <= 1 \|\| !\$\('overAsk'\)\.hidden;/);
   assert.match(js, /if \(v !== 'faces'\) \$\('overAsk'\)\.hidden = true;/);
   // Yes: a new game keeping nothing but how hard (Q96: a setting)
-  assert.match(js, /\$\('overYes'\)\.onclick = \(\) => \{[\s\S]*?game = createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\);[\s\S]*?saveGame\(\);/);
+  assert.match(js, /\$\('overYes'\)\.onclick = \(\) => \{[\s\S]*?game = opened\(createGame\(newSeed\(\), \{ stars: game\.stars \}, game\.mode\)\);[\s\S]*?saveGame\(\);/);
   for (const what of ["'start over: asked'", "'start over: no'", "'start over: a new game, level 1 only'"]) assert.ok(js.includes(`L(${what}`), `not logged: ${what}`);
 });
 
@@ -352,9 +352,10 @@ test('topple page: every animal takes fright when a block falls; logged', () => 
 // sitting, hooting and flying off: tests/topple-animals.test.js; the look:
 // seen in the browser (journal).
 test('topple page: Star Light: the night sky, glowing blocks and ball, coloured shards, the owl and the cloud; on the map', async () => {
-  // level 3's photo made night (no new download); the night's own lights; no sky light on the shiny parts
-  assert.match(setsJs, /5: \{ name: 'night', sky: 'lago_disola', night: true,/);
-  assert.match(setsJs, /if \(S\.night\) \{ night = nightSky\(skyTex\.image\); bg = night\.tex; \}/);
+  // the snowy field's photo made night once, by a script (Topple Lab 0.9, site 11.9), with its skyline and the
+  // picture of what is sky; the night's own lights; no sky light on the shiny parts
+  assert.match(setsJs, /5: \{ name: 'night', sky: 'snowy_night', skyDir: LEVELS_DIR, .*night: true,/);
+  assert.match(setsJs, /if \(S\.night\) night = \{ rows: skyline\.rows, H: skyline\.H, matte: matteTex,/);
   assert.match(setsJs, /environment: S\.night \? null : env/);
   assert.match(sceneJs, /const li = set\?\.lights;/);
   // each glowing block a halo and its colour; the light among them dims as they break
@@ -377,8 +378,8 @@ test('topple page: Star Light: the night sky, glowing blocks and ball, coloured 
   assert.match(setsJs, /const MASK_R = 150, CLOUD_D = 153, MOON_D = 156;/);
   assert.match(sceneJs, /new THREE\.PerspectiveCamera\(50, 0\.75, 0\.05, 160\)/, 'the far plane moved: check MOON_D');
   assert.match(skyFn, /colorWrite: false, depthWrite: true/);
-  assert.match(skyFn, /if \(1\.0 - v < texture2D\(line, vec2\(u, 0\.5\)\)\.r\) discard;/);
-  assert.match(setsJs, /rows: sm, H,/);
+  assert.match(skyFn, /else if \(r < texture2D\(line, vec2\(u, 0\.5\)\)\.r\) discard;/);   // (or, at night, the picture of what is sky: Topple Lab 0.9)
+  assert.match(setsJs, /const skyline = S\.skyline \? await fetch\(`\$\{LEVELS_DIR\}\$\{S\.skyline\}\.json`\)/, "the night photo's skyline, worked out once by the script");
   // the moon where the view shows sky, below the level's name and hearts; worked out again when the view changes
   assert.match(skyFn, /spot = moonSpot\(skyline\(\), \{ x: MOON\.r \/ camera\.aspect, y: MOON\.r \}, \{ covers: cv \}\)/);
   assert.match(skyFn, /camera\.fov, camera\.aspect\]/);

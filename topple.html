@@ -23,6 +23,13 @@
       <a class="homebtn" href="index.html" aria-label="All games"></a>
       <h1>Topple!</h1>
     </div>
+    <!-- the testing back door (DESIGN.md "Topple!"): hold the title 3 s; a test game, every level open, the real game kept apart -->
+    <div class="overask testask" id="testAsk" role="dialog" aria-labelledby="testAskTitle" hidden>
+      <p id="testAskTitle"></p>
+      <button type="button" class="pill primary" id="testYes">Yes</button>
+      <button type="button" class="pill" id="testNo">No</button>
+    </div>
+    <p class="testband" id="testBand" hidden>🔓 Testing: every level open <button type="button" class="pill" id="testOff">Turn off</button></p>
 
     <div class="panel no3d" id="no3d" hidden>
       <p>This phone or tablet can’t show the 3D park.</p>

@@ -249,7 +249,12 @@ body.tp-playing .site-foot { display: none; }
    level 1 at the bottom, opened at the scene last played. The page scrolls. */
 .hardp .modes3 { margin-top: 2px; }
 .hardline { margin: 8px 0 0; text-align: center; font-size: 15px; color: var(--muted); font-weight: 700; }
-#setup.tp-map > :not(:first-child):not(#mapView) { display: none; }
+#setup.tp-map > :not(:first-child):not(#mapView):not(#testAsk):not(#testBand) { display: none; }
+/* the testing back door (DESIGN.md "Topple!"): hold the title; a band while it's on, on the map too */
+#setup h1 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.testask { margin: 0 auto 8px; }
+.testband { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 auto 8px; padding: 6px 12px; max-width: 420px; border-radius: 14px; background: #FFF3C4; box-shadow: 0 3px 0 var(--line); font-size: 16px; font-weight: 700; }
+.testband[hidden], .testask[hidden] { display: none; }
 .tpmap { display: grid; gap: 6px; justify-items: stretch; padding-top: 0; }
 .maphead { position: sticky; top: 0; z-index: 6; background: var(--card); padding: 8px 0 2px; display: grid; gap: 2px; }
 .mapbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; }

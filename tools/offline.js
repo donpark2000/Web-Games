@@ -142,7 +142,7 @@ export function today(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Another app with its own sw.js (the Topple Lab, tools/topple-lab.js)
+// Another app with its own sw.js (the Topple Lab's was, until site 11.9)
 // passes `list`, its files (from `root`, its own folder), and `swBase`,
 // the sw.js it's made from (LF line ends): its sw.js is that one with its
 // list, and nothing else.
@@ -200,8 +200,4 @@ export async function update(root, day, { list = siteFiles, swBase = null } = {}
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
   console.log(await update(root, today()));
-  // The Topple Lab (DESIGN.md "Topple Lab") is made from the site's files
-  // too, so it's brought up to date with them (run apart: it imports this).
-  const { execFileSync } = await import('node:child_process');
-  execFileSync(process.execPath, [path.join(root, 'tools/topple-lab.js'), 'update'], { stdio: 'inherit' });
 }

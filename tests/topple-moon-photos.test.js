@@ -10,16 +10,18 @@ import { readFile, readdir, writeFile, mkdtemp, cp, rm } from 'node:fs/promises'
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LAB, labFiles } from '../tools/topple-lab.js';
-import { groundHeight } from '../topple-lab/src/core/moon-ground.js';
+import { siteFiles as labFiles } from '../tools/offline.js';
+// (the Topple Lab's, until site 11.9: its files are the site's now)
+const LAB = '.';
+import { groundHeight } from '../src/core/moon-ground.js';
 import { moonScene, TURN_PAST } from '../src/core/topple-moon.js';
-import { sharedDrawing } from '../topple-lab/src/core/shared-drawing.js';
+import { sharedDrawing } from '../src/core/shared-drawing.js';
 import { drawWatch } from '../src/ui/drawwatch.js';
 import { LEVELS } from '../src/core/drawing.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFile(path.join(root, f), 'utf8').then(s => s.replace(/\r\n/g, '\n'));
-const DIR = 'data/moon';
+const DIR = 'data/topple/moon';
 
 async function named(labRoot) {
   const src = (await readFile(path.join(labRoot, 'src/ui/topple-moon-photos.js'), 'utf8')).replace(/\r\n/g, '\n');
@@ -51,21 +53,21 @@ async function problems(labRoot) {
   return { out, checked: files.length };
 }
 
-test('lab moon: its pictures are there, a fit size, credited and saved for offline; no others', async () => {
+test('topple moon: its pictures are there, a fit size, credited and saved for offline; no others', async () => {
   const labRoot = path.join(root, LAB), { out, checked } = await problems(labRoot);
   assert.deepEqual(out, []);
   assert.equal(checked, 8, `${checked} pictures checked`);
   const saved = await labFiles(labRoot);
   for (const f of await named(labRoot)) assert.ok(saved.includes(`${DIR}/${f}`), `${f} not saved for offline`);
   // the rock's photo is levels 3 and 5's, there too
-  for (const f of ['rock_boulder_dry_col.jpg', 'rock_boulder_dry_nor.jpg']) assert.ok(saved.includes(`data/levels/${f}`), `${f} not saved for offline`);
+  for (const f of ['rock_boulder_dry_col.jpg', 'rock_boulder_dry_nor.jpg']) assert.ok(saved.includes(`data/topple/levels/${f}`), `${f} not saved for offline`);
 });
 
-test('lab moon: a missing picture, an uncredited one and a stray one are each reported', async () => {
+test('topple moon: a missing picture, an uncredited one and a stray one are each reported', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'lab-moon-'));
   try {
     const copy = path.join(tmp, LAB);
-    await cp(path.join(root, LAB), copy, { recursive: true });
+    for (const p of ['src/ui/topple-moon-photos.js', 'data/topple/moon']) await cp(path.join(root, p), path.join(copy, p), { recursive: true });
     assert.deepEqual((await problems(copy)).out, []);
     await rm(path.join(copy, DIR, 'craters.jpg'));
     await writeFile(path.join(copy, DIR, 'extra.jpg'), 'x');
@@ -75,7 +77,7 @@ test('lab moon: a missing picture, an uncredited one and a stray one are each re
   } finally { await rm(tmp, { recursive: true, force: true }); }
 });
 
-test('lab moon: the ground is flat wherever anything stands, falls or flies over; hills only beyond, not too high', () => {
+test('topple moon: the ground is flat wherever anything stands, falls or flies over; hills only beyond, not too high', () => {
   let flat = 0;
   for (const level of [6, 7, 9, 10]) {
     const from = level === 7 ? 46 : 22;
@@ -107,7 +109,7 @@ async function labModule(file, tmp) {
   return import(pathToFileURL(to));
 }
 
-test("lab moon: a material's copy keeps its shader; three.js's own copy doesn't (each block has a copy)", async () => {
+test("topple moon: a material's copy keeps its shader; three.js's own copy doesn't (each block has a copy)", async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'lab-tri-'));
   try {
     const THREE = await import(pathToFileURL(path.join(root, 'src/vendor/three/three.module.min.js')));
@@ -185,7 +187,7 @@ test('lab: the lighter drawing a device needs is for both worlds: shown by eithe
   assert.deepEqual([park.got, moon.got], [[{}], [{}]]);
 });
 
-test('lab moon: the page waits for the photos, logs them, and watches its frames (drawn lighter on a slow device); drawn plain without them', async () => {
+test('topple moon: the page waits for the photos, logs them, and watches its frames (drawn lighter on a slow device); drawn plain without them', async () => {
   const js = await read(`${LAB}/src/ui/topple.js`), moon = await read(`${LAB}/src/ui/topple-moon.js`);
   assert.match(js, /const got = await moon3d\.photos\(\);\n  if \(got\) L\('moon photos', got\);\n  const look/);
   // one watch for both worlds (Q142)

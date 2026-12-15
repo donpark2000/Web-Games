@@ -1,7 +1,7 @@
 {
   "name": "Topple Lab",
   "short_name": "Topple Lab",
-  "description": "A copy of Topple! for trying new looks and sounds. Its games are its own. Plays with no connection once installed.",
+  "description": "Retired: its new look is now in Let's Play!'s Topple!.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

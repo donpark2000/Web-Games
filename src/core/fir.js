@@ -1,7 +1,7 @@
 // The Topple Lab's fir trees (2026-11-22, journal "The lab's level 3"): where
 // a fir's branches go, round the physics' tiers (its spheres of branches),
 // so what is drawn is about what the ball bounces off. No DOM, no three.js.
-import { rng } from '../../../src/core/topple.js';
+import { rng } from './topple.js';
 
 // How far the branches reach at height y: along straight lines between the
 // tiers ([{ r, at: [x, y, z] }], lowest first) at `out` times their radius,

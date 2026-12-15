@@ -392,12 +392,15 @@ test('moon page: its own canvas, the turn button by the pad, the keys, the lit b
   // Q133 (11.3): the blocks left glow, as the park's: counted in moonTick (the pad held or ↑ ↓ is aiming), drawn on each standing block, logged
   assert.match(js, /const \{ glow, glows \} = glowStep\(dt, still, mo\.held \|\| !!kz\);/);
   assert.match(js, /moon3d\.setGlow\(glow, glow > 0 \? moonWorld\.blocks\.map\(b => !b\.down\) : null\);\n  glowDrawn\(glow, glows, moon3d\);/);
-  assert.match(js, /perf\.at = performance\.now\(\);\n  glowIdle = 0; glowsSaid = 0;\n  renderTally\(\);\n  L\(kept \? 'moon scene picked up again'/, 'a new moon scene starts the count');
+  assert.match(js, /perf\.at = performance\.now\(\);\n  drawing\?\.restart\(\);\n  glowIdle = 0; glowsSaid = 0;\n  renderTally\(\);\n  L\(kept \? 'moon scene picked up again'/, 'a new moon scene starts the count');
   assert.match(draw, /const glowMat = new THREE\.MeshBasicMaterial\(\{ color: '#FFF1C4', transparent: true, opacity: 0, blending: THREE\.AdditiveBlending, depthWrite: false \}\);/);
   assert.match(draw, /m\.add\(over\); m\.userData\.glow = over;/, 'every moon block its glow');
   assert.match(draw, /m\.userData\.glow\.visible = glowing && !!standing\?\.\[i\];/);
   assert.match(draw, /m !== ballMat && m !== glowMat\)/, 'a new level keeps the glow\'s material');
-  assert.match(draw, /nextStar = 8 \+ Math\.random\(\) \* 14;/, 'the odd shooting star');
+  // the scene's shooting star (two scenes a level, Q143, site 11.9), at its time, once
+  assert.match(draw, /star = scene\.star \?\? null; starT = 0; starDone = false;/, 'each scene its own plan');
+  assert.match(draw, /if \(star && !streak && !starDone && S && starT >= star\.at\) startStreak\(\);/, 'the shooting star at its time');
+  assert.doesNotMatch(draw, /nextStar/, 'no shooting stars by chance any more');
   assert.match(draw, /earth\.rotation\.y \+= dt \* 0\.02;/, 'the Earth turning slowly');
   assert.match(draw, /earth\.position\.set\(-30 \+ e\.az \* 60, 10 \+ e\.el \* 12, -48\);/, 'the Earth where the scene puts it');
   // Q125 (11.5): each level's look and target: its scenery, a burst, shatter or pop heard, drawn and logged

@@ -8,12 +8,14 @@ import { readFile, readdir, mkdtemp, cp, rm, rename } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAB, labFiles } from '../tools/topple-lab.js';
-import { reach, firBranches } from '../topple-lab/src/core/fir.js';
-import { RIBS, rib, ribR } from '../topple-lab/src/core/cactus.js';
+import { siteFiles as labFiles } from '../tools/offline.js';
+// (the Topple Lab's, until site 11.9: its files are the site's now)
+const LAB = '.';
+import { reach, firBranches } from '../src/core/fir.js';
+import { RIBS, rib, ribR } from '../src/core/cactus.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIR = 'data/levels';
+const DIR = 'data/topple/levels';
 
 // The files the lab's topple-sets.js names: surfaces kept in LEVELS_DIR, and
 // each level's own sky and ice.
@@ -60,7 +62,7 @@ async function problems(labRoot) {
   return { out, checked: files.length };
 }
 
-test("lab levels: its photos are there, a fit size, credited and saved for offline; no others", async () => {
+test("topple levels: its photos are there, a fit size, credited and saved for offline; no others", async () => {
   const labRoot = path.join(root, LAB), { out, checked } = await problems(labRoot);
   assert.deepEqual(out, []);
   assert.ok(checked >= 13, `only ${checked} photos checked`);
@@ -68,11 +70,11 @@ test("lab levels: its photos are there, a fit size, credited and saved for offli
   for (const f of await named(labRoot)) assert.ok(saved.includes(`${DIR}/${f}`), `${f} not saved for offline`);
 });
 
-test('lab levels: a missing photo, an uncredited one and a stray one are each reported', async () => {
+test('topple levels: a missing photo, an uncredited one and a stray one are each reported', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'lab-levels-'));
   try {
     const copy = path.join(tmp, LAB);
-    await cp(path.join(root, LAB), copy, { recursive: true });
+    for (const p of ['src/ui/topple-sets.js', 'data/topple/levels']) await cp(path.join(root, p), path.join(copy, p), { recursive: true });
     assert.deepEqual((await problems(copy)).out, []);
     const [f] = (await named(copy)).filter(x => x.startsWith('sky_'));
     await rename(path.join(copy, DIR, f), path.join(copy, DIR, 'sky_other.jpg'));
@@ -86,7 +88,7 @@ test('lab levels: a missing photo, an uncredited one and a stray one are each re
 // a pine's tiers as src/core/topple.js deals them (metres)
 const TIERS = [{ r: 0.8, at: [1, 1.4, -5] }, { r: 0.62, at: [1, 2.2, -5] }, { r: 0.45, at: [1, 2.9, -5] }, { r: 0.3, at: [1, 3.4, -5] }];
 
-test('lab fir: its branches reach a little past the tiers, narrowing to a point at the top', () => {
+test('topple fir: its branches reach a little past the tiers, narrowing to a point at the top', () => {
   for (const t of TIERS) { const k = reach(TIERS, t.at[1]) / t.r; assert.ok(k > 1 && k < 1.3, `at ${t.at[1]} m: ${k.toFixed(2)} times the tier`); }
   let last = Infinity, n = 0;
   for (let y = TIERS[0].at[1]; y < 4; y += 0.05, n++) { const r = reach(TIERS, y); assert.ok(r <= last + 1e-9, `wider higher up, at ${y.toFixed(2)} m`); last = r; }
@@ -95,7 +97,7 @@ test('lab fir: its branches reach a little past the tiers, narrowing to a point 
   assert.ok(reach(TIERS, 0.9) > 0.5, 'under the lowest tier');
 });
 
-test("lab cactus: its ribs stay within a tenth of the physics' stem, in and out, all alike", () => {
+test("topple cactus: its ribs stay within a tenth of the physics' stem, in and out, all alike", () => {
   let most = 0, least = 9, n = 0;
   for (let a = 0; a < 2 * Math.PI; a += 0.005, n++) { const k = ribR(a); most = Math.max(most, k); least = Math.min(least, k); assert.ok(Math.abs(k - ribR(a + 2 * Math.PI / RIBS)) < 1e-6, `rib at ${a.toFixed(2)} not as the next`); }
   assert.ok(n > 1000);
@@ -104,7 +106,7 @@ test("lab cactus: its ribs stay within a tenth of the physics' stem, in and out,
   assert.ok(Math.abs(rib(0) - 1) < 1e-9 && rib(Math.PI / RIBS) < 1e-9, 'a ridge at 0, a groove half a rib on');
 });
 
-test('lab fir: the same branches for the same seed, all on the trunk and within reach, a bounded number', () => {
+test('topple fir: the same branches for the same seed, all on the trunk and within reach, a bounded number', () => {
   const a = firBranches(TIERS, { seed: 5 }), b = firBranches(TIERS, { seed: 5 }), c = firBranches(TIERS, { seed: 6 });
   assert.deepEqual(a, b);
   assert.notDeepEqual(a, c);

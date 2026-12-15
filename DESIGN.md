@@ -1804,6 +1804,20 @@ release number goes in front of it on the version line.
 
 ## Topple Lab
 
+**Retired in site 11.9** (developer, 2026-12-15: "Yes move it"): its new
+look (lab 0.1-0.11) is Let's Play!'s Topple! now, its code and pictures
+moved into the site (`src/`, `data/topple/levels/`, `models/`, `moon/`,
+`park/`), `tools/topple-lab.js` and the lab's release checks gone. What's
+left at `topple-lab/` is for the devices that have it installed: its three
+pages are one page saying where Topple! is now, with a way there and how
+to uninstall; `goodbye.js` clears its saves (only names starting
+`web-games-topple-lab-`) and its offline copies; its `sw.js`, picked up
+by an installed lab as an update, deletes only the lab's caches
+(`topple-lab-...`), unregisters itself and opens the page again. Its
+manifest and icons stay, so the installed app finds that update. Its
+release notes stay under RELEASES.md's "# Topple Lab". Tested:
+`tests/topple-lab-retired.test.js`. What follows is how it was.
+
 A copy of Topple! for trying bigger changes apart from the live game
 (developer, 2026-11-20, journal Q139: a more realistic look, the moon's
 sounds), without "any risk of accidentally corrupting the current game".
@@ -1897,7 +1911,7 @@ sounds), without "any risk of accidentally corrupting the current game".
   one made later (`src/core/shared-drawing.js`); kept for the release, as
   Topple!'s. In the light drawings nothing is left all metal (`plainMetal`:
   Topple!'s steel and brick go dark there).
-- **`node tools/offline.js` brings both up to date**, the main site and
+- (Until 11.9) **`node tools/offline.js` brought both up to date**, the main site and
   then the lab (its pages, sw.js, file list and version), since the lab
   is made from the main site's files; the tests fail while either is
   out of date.
@@ -2459,6 +2473,17 @@ tried"). Built 2026-11-10 (journal, "Topple! built"); release 9.0.
   pictures are a sign of each setting for now (level 1's drawing, 🏗️,
   ❄️, 🌵, 🌙; the mockup's were drawn by the 3D; developer, 2026-11-14,
   Q78 dropped: the signs stay).
+  **The testing back door** (developer, 2026-12-15: "some sort of back door
+  to open up the map. Not just a URL - I want it to work for the PWA apps as
+  well"; 11.9): hold the title **Topple!** (setup screen or map) for 3 s; a
+  question, then Yes starts the page again with **a test game**: every level
+  and scene open (`openAll`; no level marked done, no stars given), kept
+  under its own names (`web-games-topple-game-test`, and `-test` on the
+  tutorials seen and the free ball's first meeting), so the real game is
+  never read or changed while it's on. A band "🔓 Testing: every level
+  open" with **Turn off** shows on the setup screen and the map; holding
+  the title again asks to turn it off. On or off is kept on the device
+  (`web-games-topple-test`). Logged.
   The map was 140 px a level (at most 700 px tall for five), until Q116, then a
   list of five cards (10.24). **Q117 (release 10.25, developer, 2026-11-16: "the
   map no longer looks like a map ... mixing scorecard, navigation, and game
@@ -3139,7 +3164,14 @@ private; the toy house with bounce shots rejected). Release 11.0.
   - Launch Pad: the big rocket on its gantry venting steam, the flame trench, the
     oxygen tank farm, floodlights, lightning masts.
   **The Earth** in a slightly different place and turn each scene, turning slowly;
-  **the odd shooting star**, one every 8-22 s (developer, 2026-11-17). The view from
+  **a shooting star in two scenes of each level** (developer, 2026-12-15: "Not a
+  continuous storm. Maybe just 1 or two per level"; Q143, 11.9; until then one
+  every 8-22 s, mostly above the view): picked by the level's seed
+  (`src/core/topple-moon-star.js`, apart from the scenes), 4-12 s into the scene,
+  1.3 s across the top of the view (10-30% down: below the level's name and
+  the hearts, above the horizon), in the half of the sky the Earth isn't in
+  (the drawing turns it round if the Earth shows there), a bright head and a
+  fading tail; logged as planned and as shown. The view from
   in front and above, fitted to each scene's run.
 - **Each level its own target** (Q125, 11.5; `LEVEL_TARGETS` in
   `src/core/topple-moon.js`: some of a level's structures, or a material, swapped

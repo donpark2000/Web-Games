@@ -23,7 +23,21 @@ time, each tried before publishing:
   thing in the way). **Proposed (lab):** about one a scene, on the moon and Star Light, placed by
   the view (in the sky it shows, clear of the level's name and the hearts), a brighter streak
   with a fading tail, its time varied; logged; a test that it's on the screen at the sizes above.
-  **Developer: "Yes, next session".** To build in the lab (0.12).
+  **Developer: "Yes, next session".** To build in the lab (0.12). **2026-12-15, developer: "Not a
+  continuous storm. Maybe just 1 or two per level"**, on the moon levels: **built in the site (11.9, not
+  published)**, two scenes a level (journal "Site 11.9: the lab moved in"). To try on the tablet.
+
+- **Q144. Topple!: a back door to open the map for testing** (2026-12-15, developer: "It is very tedious
+  to have to play through all the levels to validate a recent change on a certain level, so would like
+  some sort of 'back door' to open up the map. Not just a URL - I want it to work for the PWA apps as
+  well"). **Built (11.9, not published):** hold the title 3 s, Yes: a test game, every level and scene
+  open, kept apart from the real game. Checked in the browser with the mouse (pointer events); **not
+  yet on a touch screen** (a long press there may start a text selection or menu: the title has
+  user-select none, touch-callout none, the menu stopped). To try on the phone and tablet.
+
+- **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
+  new sw.js on its next open, clear its offline copies and saves, and show "Topple Lab has moved"
+  (tested with a fake service worker only). To see on the tablet once 11.9 is live; then uninstall it.
 
 - **Q142. Topple Lab: the moon's first scene sluggish for a few seconds on the tablet** (2026-11-22,
   developer, lab 0.10, moon level 1: phone and tablet "look fine and play well"; the tablet
@@ -511,6 +525,13 @@ time, each tried before publishing:
   levels 6-10, release 11.0** (see "Q119 built"); for the developer to play.
 
 ## Proposed additions to the standards skill
+
+- **A temporary copy gets its end written down when it starts** (2026-12-15, "Site 11.9: the lab
+  moved in"): the Topple Lab was agreed as temporary ("in the end it replaces" the live game), but no
+  step or question held that end; three weeks later the developer found it still installed and the
+  live game still in the old look. Proposed: when a side copy, branch, flag or trial is started,
+  record the condition and step that ends it as an open question, so it comes up at each checkpoint.
+  To discuss: add, watch or drop.
 
 - **Check the reduced modes of a visual change, not only the full one** (2026-11-22, "The lab's
   moon"): four lab releases went out with photographed models near black in the light drawing
@@ -27309,3 +27330,76 @@ passed; live 20 s after the push (62d710a7aeda); site still 11.7.
 ## 2026-12-13: Folders moved
 
 Folders moved (developer, 2026-12-13): the software projects now live under `C:\Users\dpark\Documents\SW-Projects\`: the three GP-200 repos and `GP-200-testing` in `Valeton-Pedal-Support\`, `Web-Games`, `Web-Games-testing` and `ai-dev-practices` directly under it. `Documents\GP-200` (backups, patches, reference) stays where it is. Paths in older entries are as they were then; CLAUDE.md has the current ones. Moved by `Documents\SW-Projects\move-projects.ps1` (run with the Claude app closed), which also copied Claude's memory for each project to its new folder's name.
+
+## 2026-12-15: Site 11.9: the lab moved in; the back door; the moon's shooting stars (built, not published)
+
+**Why** (developer): the lab was still installed and working on the devices ("I expected it to go"),
+and Let's Play!'s Topple! still had the old look: the lab was never meant to live on ("in the end it
+replaces Let's Play!'s Topple!", 2026-11-22), but no step had done it. Asked: "Yes move it", plus a
+back door to open the map that works in the installed app (Q144), and the moon's shooting stars,
+"Not a continuous storm. Maybe just 1 or two per level" (Q143).
+
+**Also answered** (no change): the sites on donpark2000.github.io are three: `Web-Games` (with the
+lab in its folder), `GP-200-GP-50-Patch-Manager` and `GP-200-Patch-Manager-Web`; the bare
+`donpark2000.github.io/` is 404. Listed with `gh api users/donpark2000/repos --paginate -q '.[] |
+select(.has_pages) | ...'` and each address fetched (200).
+
+**The move.** Before: the site's copies of the lab's five game files (topple.js, -scene, -sets,
+-moon, -moon-looks) had no commits since the lab copied them (git log per file from each copy's
+commit), so the lab's replace them with no site fix lost. The lab's 12 new files moved to `src/`,
+its pictures and models to `data/topple/{levels,models,moon,park}` (the paths in the code changed to
+match; `fir.js` imported `../../../src/core/topple.js`, the lab's way round: now `./topple.js`).
+`tools/topple-lab.js` and its test gone; offline.js and release.js without the lab; the lab's five
+content tests ported (`topple-park-ground`, `-park-photos`, `-level-photos`, `-models`,
+`-moon-photos`). Site: 280 files offline (was 9.5 MB + about 6 MB of the lab's own).
+- **Baseline** (before anything): 829 tests, 829 passed (4 min 47 s). **After the move:** 813, 5
+  failed, all checks of the old site code's exact words (the drawing watch over both worlds, Q142;
+  setDrawing's plainMetal, Q141; loadTex's folder; Star Light's night photo and skyline file; a
+  restart line in the moon's scene start; moonBase's photos argument): each updated to the lab's code,
+  which its own (ported) tests cover.
+
+**The retired lab** (`topple-lab/`): three identical pages, "Topple Lab has moved", a way to
+Topple! on Let's Play! and how to uninstall; `goodbye.js` removes only `web-games-topple-lab-*`
+saves and `topple-lab-*` caches; a new `sw.js` that, picked up as an update, deletes only the lab's
+caches, unregisters and opens the page again. Manifest and icons kept (the installed app must find
+the update). Tested with a fake service worker (`tests/topple-lab-retired.test.js`): the site's
+`lets-play-*` cache untouched, with and without lab caches. Not proved on a device (Q145).
+
+**The back door** (Q144): hold "Topple!" 3 s (setup screen or map), a question, Yes: the page starts
+again with a test game (`openAll`: reached = the last level, `allOpen`, read back only for `true`),
+under `web-games-topple-game-test`. Browser (localhost, mouse): a 1 s hold then let go: no question;
+3.2 s: the question; Yes: the band, the map 50 scenes, 0 locked; the real game's saved text the same
+before and after (compared as strings); Turn off: the key gone, the real game the same.
+- **Found while checking:** the tutorials-seen list and the free ball's first meeting were shared,
+  so a moon level tried in testing would have marked the moon's tutorial seen for a child. Now
+  `-test` names while testing too (seen: the test game's moon showed its tutorial, `taught: []`).
+
+**The shooting stars** (Q143): `src/core/topple-moon-star.js` `moonStar(seed, level, scene)`: two of
+the level's five scenes (by the level's seed), 4-12 s in, 1.3 s, a path in one half of the view
+10-30% down. The drawing places it by where it shows on the canvas (unprojected 100 m out: behind the
+base and Earth, in front of the stars), a wedge with a white head and a tail fading to nothing,
+additive; turned to the other half if the Earth shows in its half. Logged planned and shown.
+- **First kept in the scenes (`moonScene`)**: the free ball's list (Q130) is fingerprinted on the whole
+  of `topple-moon.js` and its test failed, asking for a long re-run of the misses. A look isn't part of
+  the scene's play, so it moved to its own file, the page adding it to a new scene (a scene picked up
+  again keeps its own); `topple-moon.js` back as it was (fingerprint as before).
+- **The Earth's side by its `az` was wrong:** level 6 scene 3 had az over 0.5 but the Earth showed at
+  80% across (the camera follows the scene's span). Now by its place on the screen: the log said
+  `turned: true, earthX: 0.797`.
+- **The horizon** in that sideways view is about a third of the way down, so paths down to 40% would
+  have gone behind the ground: the band is now 10-30%, the slope 9-23°, the head 4 px. Seen: a white
+  streak upper left of the lander, above the horizon, away from the Earth (screenshot, 800×600).
+- In the browser pane the game ran at 2 frames a second (the pane not in view), 0.2 s of game a
+  second: the star came 43 s after the scene started (5.75 s of game). Timing on a device: to try.
+
+**Checks shown to fail** (a temp copy, each broken on purpose): `playableScene` without `allOpen`
+(back door: "a level or scene still shut"), the game kept under GAME_KEY (page test), the star's side
+choice, the lab's sw.js deleting every cache: each reported.
+
+**Status (start here next session)**
+- **Live: site 11.8 and Topple Lab 0.11.** `block-game`: site 11.9 built (the lab moved in, the back
+  door, the shooting stars), not published; the release number, notes and tag at publish.
+- **To try (developer) after publishing:** the back door on the phone and tablet (Q144); the moon's
+  stars (Q143); the installed lab showing "moved" (Q145), then uninstall it; the new look on Let's
+  Play! (levels 2-5, the moon), as the lab's (Q141, Q142 carry over).
+- **Open questions:** Q143, Q144, Q145 (11.9: to try), Q141 and Q142, Q139, Q136, Q134, Q130, Q121.

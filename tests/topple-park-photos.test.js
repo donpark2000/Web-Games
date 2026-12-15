@@ -1,5 +1,5 @@
-// The Topple Lab's park in photos (lab 0.2, journal Q139): the photos its
-// code names are in topple-lab/data/park/, the right size, credited, small
+// Topple!'s park in photos (Topple Lab 0.2, journal Q139; the site's since
+// 11.9): the photos its code names are in data/topple/park/, the right size, credited, small
 // enough and saved for offline; the photo loader is never handed a list's
 // index as its folder (the bug that sent levels 2-4's surfaces to "0…").
 // A missing or uncredited photo is tried on a copy in a temp folder.
@@ -9,7 +9,9 @@ import { readFile, readdir, mkdtemp, cp, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAB, labFiles } from '../tools/topple-lab.js';
+import { siteFiles as labFiles } from '../tools/offline.js';
+// (the Topple Lab's, until site 11.9: its files are the site's now)
+const LAB = '.';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFile(path.join(root, f), 'utf8').then(s => s.replace(/\r\n/g, '\n'));
@@ -56,7 +58,7 @@ async function problems(labRoot) {
   return { out, checked: files.length, bytes };
 }
 
-test("lab park: its photos are there, the right size, credited, under 3 MB in all, and saved for offline", async () => {
+test("topple park: its photos are there, the right size, credited, under 3 MB in all, and saved for offline", async () => {
   const labRoot = path.join(root, LAB);
   const { out, checked, bytes } = await problems(labRoot);
   assert.deepEqual(out, []);
@@ -68,24 +70,24 @@ test("lab park: its photos are there, the right size, credited, under 3 MB in al
   assert.ok(!offline.includes(`${dir}CREDITS.md`), 'the credits are notes, not saved');
 });
 
-test('lab park: a missing photo, a wrong size and an uncredited photo are each reported', async () => {
+test('topple park: a missing photo, a wrong size and an uncredited photo are each reported', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'lab-park-'));
   try {
     const lab = path.join(tmp, LAB);
     await cp(path.join(root, LAB, 'src/ui/topple-sets.js'), path.join(lab, 'src/ui/topple-sets.js'));
-    await cp(path.join(root, LAB, 'data/park'), path.join(lab, 'data/park'), { recursive: true });
+    await cp(path.join(root, LAB, 'data/topple/park'), path.join(lab, 'data/topple/park'), { recursive: true });
     assert.deepEqual((await problems(lab)).out, [], 'the copy as it is');
-    await rm(path.join(lab, 'data/park/grass005_nor.jpg'));
-    await cp(path.join(root, LAB, 'data/park/grass005_col.jpg'), path.join(lab, 'data/park/leaf.png'));
-    const credits = path.join(lab, 'data/park/CREDITS.md');
+    await rm(path.join(lab, 'data/topple/park/grass005_nor.jpg'));
+    await cp(path.join(root, LAB, 'data/topple/park/grass005_col.jpg'), path.join(lab, 'data/topple/park/leaf.png'));
+    const credits = path.join(lab, 'data/topple/park/CREDITS.md');
     await cp(credits, credits + '.bak');
     const { writeFile } = await import('node:fs/promises');
     await writeFile(credits, (await readFile(credits, 'utf8')).replace('`sky_je_gray_park.jpg`', '`(sky)`'));
-    assert.deepEqual((await problems(lab)).out.sort(), ['grass005_nor.jpg: missing', 'leaf.png: 512x512, not 96x192', 'sky_je_gray_park.jpg: not in data/park/CREDITS.md'].sort());
+    assert.deepEqual((await problems(lab)).out.sort(), ['grass005_nor.jpg: missing', 'leaf.png: 512x512, not 96x192', 'sky_je_gray_park.jpg: not in data/topple/park/CREDITS.md'].sort());
   } finally { await rm(tmp, { recursive: true, force: true }); }
 });
 
-test("lab park: the photo loader is never given a list's index for its folder", async () => {
+test("topple park: the photo loader is never given a list's index for its folder", async () => {
   // loadTex(file, dir): .map(loadTex) would pass each file's index as dir
   // (it sent level 3's bark to "0knotted_pine_bark_col.jpg", 2026-11-20)
   const src = await read(`${LAB}/src/ui/topple-sets.js`);
@@ -95,11 +97,3 @@ test("lab park: the photo loader is never given a list's index for its folder", 
   assert.match('files.map(loadTex)', /\.map\(loadTex\)/, 'the check catches the bug as it was');
 });
 
-test("lab park: the lab's park photos are its own: the main site's Topple! code never names them", async () => {
-  for (const f of ['src/ui/topple-sets.js', 'src/ui/topple-scene.js', 'src/ui/topple.js']) {
-    const s = await read(f);
-    assert.ok(!/parkPhotos|PARK_DIR|je_gray_park|grass005/.test(s), `${f} (the main site's) names the lab's park`);
-  }
-  assert.ok((await stat(path.join(root, LAB, 'data/park'))).isDirectory());
-  assert.ok((await readdir(path.join(root, 'data/topple'))).every(f => !/grass005|je_gray|leaf\.png/.test(f)), "the lab's photos are in the lab's folder only");
-});

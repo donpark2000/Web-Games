@@ -1,6 +1,6 @@
 // The Topple Lab's photographed models (2026-11-22, journal "Topple Lab,
 // levels 2-10"): a Poly Haven model cut down to a few hundred triangles
-// and kept as one small JSON file (topple-lab/data/models/<name>.json):
+// and kept as one small JSON file (data/topple/models/<name>.json):
 //   { asset, size: [x, y, z] m, verts, tris, uv: [u0, v0, u1, v1],
 //     p, n, u, i: base64 of Int16 x 3, Int8 x 3, Uint16 x 2, Uint16 }
 // Read here, apart from the drawing, so it can be tested. No DOM, no three.js.

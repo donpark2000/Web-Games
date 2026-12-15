@@ -19,7 +19,7 @@ import {
   update, ballsLeft, endWords, seedOf, frontDrag, launchVel, dotsFor, behindView, sceneParts, END_WAIT,
   padSpot, padPress, demoDrag, demoAt, DEMO_UPS, trunksIn, MAX_LEVEL, levelInfo, switchLevel, restartLevel, placeOf, isOpen, offScreen,
   starsForBalls, starsOf, starTotal, STARS_ALL, recordStars, playableScene, furthestScene, startAtScene,
-  MODES, MODE_INFO, dotSeconds, glowWait, glowAt, glowsBy, isMoonLevel, PARK_LEVELS,
+  openAll, MODES, MODE_INFO, dotSeconds, glowWait, glowAt, glowsBy, isMoonLevel, PARK_LEVELS,
   WORLDS, worldOf, worldLevels, levelInWorld, firstOfWorld, BALL, GRAVITY,
 } from '../core/topple.js';
 import {
@@ -30,6 +30,7 @@ import {
   moonScene, newLander, flyStep, steerTo, turnNow, flyTo, dropPath, moonMode, showsRing, ringX,
   LANDER_Y, DROP_BELOW, MOON_BALL, STEER_PX, STEER_M, STEER_KEY, STEER_TAP, MOON_FIRST, TURN_PAST, MOON_G,
 } from '../core/topple-moon.js';
+import { moonStar } from '../core/topple-moon-star.js';
 import { nameOf, endSound } from '../core/players.js';
 import { mergeSetup } from '../core/resume.js';
 import { svg, pickerFace } from './faces.js';
@@ -39,6 +40,7 @@ import { log, startLog } from './debuglog.js';
 import { sound } from './sound.js';
 import { resumable } from './resume.js';
 import { drawWatch } from './drawwatch.js';
+import { sharedDrawing } from '../core/shared-drawing.js';
 import { MAX_FRAME_S } from '../core/fixed-step.js';
 import { moverFor, openShare, gaps, flakesOn, meetsThings } from '../core/topple-movers.js';
 import {
@@ -46,6 +48,7 @@ import {
   newPower, powerClock, powerFrac, powerDue, powerStep, stillFlying, freeWords,
 } from '../core/topple-blast.js';
 import { makeBlastFx } from './topple-blast-fx.js';
+import { setLook, scaleLights, glowRaw } from './look3d.js';
 
 // Hardest's thing that moves in the way (journal Q106; the mockup v1-v2
 // through window.TOPPLE_MOCKUP, 2026-11-14, now the game): in a level with
@@ -70,22 +73,38 @@ const setup = { p1: 'bear' };
 export const GAME_KEY = 'web-games-topple-game';
 let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: the game lasts this visit */ }
+// The testing back door (developer, 2026-12-15; DESIGN.md "Topple!"): hold the title "Topple!"
+// for HOLD_MS, then Yes: a test game with every level and scene open (openAll), kept under its
+// own name (TEST_GAME_KEY), so the real game is never read, changed or cleared while it's on.
+// No address to type, so it works in the installed app. A band says it's on; its Turn off (or
+// holding the title again) goes back to the real game. TEST_KEY: '1' while it's on.
+export const TEST_KEY = 'web-games-topple-test';
+export const TEST_GAME_KEY = 'web-games-topple-game-test';
+export const HOLD_MS = 3000;
+let testing = false;
+try { testing = storage?.getItem(TEST_KEY) === '1'; } catch { /* blocked: the real game */ }
+const SAVE_KEY = testing ? TEST_GAME_KEY : GAME_KEY;
+// What else is kept of the game, while testing, under its own name too ('...-test'): the tutorials
+// seen and the free ball's first meeting (so testing a world doesn't skip its tutorial for a child).
+const testKey = k => (testing ? `${k}-test` : k);
+const opened = g => (testing ? openAll(g) : g);
 // One game for each difficulty (Q116), and the one being played: `game`.
 let profile = null;
-try { profile = readProfile(JSON.parse(storage?.getItem(GAME_KEY) ?? 'null')); } catch { /* unreadable: a new game */ }
-let game = profile ? profile.games[profile.mode] : null;
+try { profile = readProfile(JSON.parse(storage?.getItem(SAVE_KEY) ?? 'null')); } catch { /* unreadable: a new game */ }
+let game = profile ? opened(profile.games[profile.mode]) : null;
+if (testing) L('testing: every level open (the back door), a test game', { reached: game?.reached ?? null, kept: SAVE_KEY });
 // the level after one done, opened as the game is read (a game from 10.0, which had four)
-try { const raw = JSON.parse(storage.getItem(GAME_KEY)), was = raw.v === 2 ? raw.games?.[game.mode]?.reached : raw.reached; if (game && game.reached > was) L('level opened: the one after a level done', { was, reached: game.reached, done: game.done }); } catch { /* nothing kept */ }
+try { const raw = JSON.parse(storage.getItem(SAVE_KEY)), was = raw.v === 2 ? raw.games?.[game.mode]?.reached : raw.reached; if (game && game.reached > was) L('level opened: the one after a level done', { was, reached: game.reached, done: game.done }); } catch { /* nothing kept */ }
 const newSeed = () => 1 + Math.floor(Math.random() * (2 ** 31 - 2));
 function saveGame() {
   profile.games[game.mode] = game;
   profile.mode = game.mode;
-  try { storage?.setItem(GAME_KEY, JSON.stringify(profile)); } catch (e) { L('game not kept on the device', { error: String(e) }); }
+  try { storage?.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) { L('game not kept on the device', { error: String(e) }); }
 }
 // A new game is kept at once: its seed makes its scenes, and a scene picked
 // up again is checked against it (kept only as a scene ended, a reload made
 // a new seed and the scene under way was lost).
-if (!game) { game = createGame(newSeed()); profile = createProfile(game); saveGame(); }
+if (!game) { game = opened(createGame(newSeed())); profile = createProfile(game); saveGame(); }
 const isFresh = g => g.scene === 1 && g.hearts === HEARTS && g.jewels === 0;
 // The worlds taught on this device (Q129): each world's tutorial shows as its
 // first level is entered, once. One list for every difficulty (the controls
@@ -94,10 +113,10 @@ const isFresh = g => g.scene === 1 && g.hearts === HEARTS && g.jewels === 0;
 export const TAUGHT_KEY = 'web-games-topple-taught-2';
 const TAUGHT_KEY_11_1 = 'web-games-topple-taught';
 let taught = [];
-try { taught = readTaught(JSON.parse(storage?.getItem(TAUGHT_KEY) ?? 'null')); } catch { /* unreadable: none taught */ }
+try { taught = readTaught(JSON.parse(storage?.getItem(testKey(TAUGHT_KEY)) ?? 'null')); } catch { /* unreadable: none taught */ }
 try { if (storage?.getItem(TAUGHT_KEY_11_1) != null) { storage.removeItem(TAUGHT_KEY_11_1); L('taught: 11.1\'s list let go of (the new tutorials show once)'); } } catch { /* blocked */ }
 function saveTaught() {
-  try { storage?.setItem(TAUGHT_KEY, JSON.stringify(taught)); } catch (e) { L('taught worlds not kept on the device', { error: String(e) }); }
+  try { storage?.setItem(testKey(TAUGHT_KEY), JSON.stringify(taught)); } catch (e) { L('taught worlds not kept on the device', { error: String(e) }); }
 }
 // A level's name as the game shows it: its number within its world (Q122: the moon's first is 1).
 const levelTag = lv => `${levelInWorld(lv)} · ${levelInfo(lv).name}`;
@@ -194,7 +213,7 @@ $('overBtn').onclick = () => {
 $('overNo').onclick = () => { L('start over: no'); $('overAsk').hidden = true; renderSetup(); };
 $('overYes').onclick = () => {
   const was = { ...game };
-  game = createGame(newSeed(), { stars: game.stars }, game.mode);   // how hard and the stars are kept
+  game = opened(createGame(newSeed(), { stars: game.stars }, game.mode));   // how hard and the stars are kept
   parked = null;
   saveGame();
   $('overAsk').hidden = true;
@@ -331,6 +350,34 @@ function centreRoad(y) {
   if (rd) scrollTo(0, Math.max(0, Math.round(rd.getBoundingClientRect().top + scrollY + y - innerHeight / 2)));
 }
 // A world's first level (for its gate).
+/* ---------- the testing back door ---------- */
+
+// Hold the title (on the setup screen or the map) for HOLD_MS: asks first, then turns it on or off
+// and starts the page again with the other game. A tap, a scroll or letting go sooner does nothing.
+const title = document.querySelector('#setup h1');
+let holdTimer = null;
+const stopHold = () => { clearTimeout(holdTimer); holdTimer = null; };
+title.addEventListener('pointerdown', () => {
+  stopHold();
+  holdTimer = setTimeout(() => {
+    holdTimer = null;
+    L('testing: the title held', { on: testing });
+    $('testAskTitle').textContent = testing ? 'Turn testing off and go back to the real game?' : 'For testing: open every level and scene? A test game of its own: the real game isn’t changed.';
+    $('testAsk').hidden = false;
+  }, HOLD_MS);
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) title.addEventListener(ev, stopHold);
+title.addEventListener('contextmenu', e => e.preventDefault());   // a long press on a phone: no menu
+function setTesting(on) {
+  try { if (on) storage.setItem(TEST_KEY, '1'); else storage.removeItem(TEST_KEY); } catch (e) { L('testing: not kept on the device', { on, error: String(e) }); return; }
+  L(on ? 'testing: turned on, the page starts again' : 'testing: turned off, back to the real game', { on });
+  location.reload();
+}
+$('testYes').onclick = () => setTesting(!testing);
+$('testNo').onclick = () => { $('testAsk').hidden = true; L('testing: no', { on: testing }); };
+$('testOff').onclick = () => setTesting(false);
+$('testBand').hidden = !testing;
+
 const levelForWorld = w => worldLevels(w)[0];
 // Why level lv is shut, in words: the level before it in its world, or the world before.
 const shutWords = lv => (firstOfWorld(lv) ? (isMoonLevel(lv) ? `Finish ${worldOf(lv - 1).name} to fly to the moon` : `Finish ${worldOf(lv - 1).name} first`) : `Finish level ${levelInWorld(lv - 1)} first`);
@@ -361,7 +408,7 @@ function pickMode(m) {
   if (game.mode === m) return;
   const was = game.mode, fresh = !profile.games[m];
   profile.games[was] = game;
-  game = profile.games[m] ?? createGame(newSeed(), null, m);
+  game = opened(profile.games[m] ?? createGame(newSeed(), null, m));
   parked = null;
   shownAt = null;
   saveGame();
@@ -503,6 +550,7 @@ let pad = null;         // the drag pad: { x, y, r } px in the park
 let demo = null;        // the pad's show as a scene starts: { t } s, until a finger touches
 const perf = { frames: 0, physMs: 0, dropped: 0, at: 0 };
 let drawing = null;        // the drawing's level, watched (src/ui/drawwatch.js)
+let allDrawings = null;    // both worlds' drawings, drawn at that level
 let glowIdle = 0, glowsSaid = 0, glowPeak = 0;   // the wait for the next ball, and its glows logged (Q101)
 let thrownAt = 0;          // performance.now() of the latest throw (the glow's log: real time since it)
 // The moon base (levels 6-10, Q119): its drawing and physics (made the first
@@ -521,7 +569,7 @@ const onMoon = () => mo.on && !!mo.scene;
 // blast ball in hand and on its way, and the log.
 const BLAST_TAUGHT_KEY = 'web-games-topple-blast-taught';
 let blastTaught = false;
-try { blastTaught = storage?.getItem(BLAST_TAUGHT_KEY) === '1'; } catch { /* blocked: taught this visit only */ }
+try { blastTaught = storage?.getItem(testKey(BLAST_TAUGHT_KEY)) === '1'; } catch { /* blocked: taught this visit only */ }
 // world: the scene's; teach: its first meeting's card up (the clock waits, no ball);
 // ringWas: the moon's ring a frame ago (its passes counted by how far it goes);
 // passLen: a pass (m); arms: the blast balls armed in this scene
@@ -567,7 +615,7 @@ function blastShow() {
 }
 $('btGo').onclick = () => {
   bl.teach = false; blastTaught = true;
-  try { storage?.setItem(BLAST_TAUGHT_KEY, '1'); } catch { /* blocked */ }
+  try { storage?.setItem(testKey(BLAST_TAUGHT_KEY), '1'); } catch { /* blocked */ }
   $('blastTeach').hidden = true;
   L('blast: taught (Got it)');
 };
@@ -714,7 +762,10 @@ function makeStage() {
   world = physics.createWorld({ onHit });
   // a block knocked off the screen as it's held counts as down (Q103: the aim may reach past an upright view's side)
   world.unseen = unseenNow;
-  drawing = drawWatch('topple', stage, L);   // lighter on a slow device (Q99)
+  // lighter on a slow device (Q99); the lab: one level for both worlds (Q142), so what either
+  // showed the device needs, every level of both starts with (the log says which world showed it)
+  allDrawings = sharedDrawing(() => [stage, moon3d]);
+  drawing = drawWatch('topple', allDrawings, (msg, data) => L(msg, { ...data, world: mo.on ? 'moon' : 'park' }));
   L('3D started', { webgl: stage.webgl, three: 'r160', cannon: '0.20.0', pixelRatio: Math.min(devicePixelRatio || 1, 2), farLeaves: stage.farLeaves, farTrunkInLeavesM: trunksIn().far });
   new ResizeObserver(fit).observe($('park'));
   for (const cv of [canvas, $('cm')]) {
@@ -730,8 +781,12 @@ function makeStage() {
 function makeMoonStage() {
   if (moon3d) return;
   moon3d = moonDraw.makeMoon3d($('cm'));
+  moon3d.onStar = s => L('moon: a shooting star', s);   // (two scenes a level: Q143)
   moonWorld = moonPhysics.createMoonWorld({ onHit: moonHit });
   L('moon: 3D started', { pixelRatio: Math.min(devicePixelRatio || 1, 2) });
+  // (its photos make it heavier to draw, so it's watched, as the park is, and drawn lighter on a
+  // slow device: from its first scene, if the park showed the device needs it)
+  L('moon: drawn as the park', { level: drawing?.level, cut: allDrawings.catchUp(moon3d) });
 }
 // Which canvas shows: the moon's for a moon scene, else the park's; the turn button with the moon's.
 function showWorld(moonOn) {
@@ -915,12 +970,18 @@ async function makeTheScene(kept) {
 async function makeMoonScene(lv, kept, spec) {
   makeMoonStage();
   showWorld(true);
+  // (its photos, the first time; drawn plain if they can't be loaded)
+  const got = await moon3d.photos();
+  if (got) L('moon photos', got);
   const look = spec.part ? 'bare' : lv;
   if (moon3d.level !== look) { const t0 = performance.now(); moon3d.setLevel(look); L('setting', { level: look, name: spec.part ? 'the tutorial: no base' : levelInfo(lv).name, moon: true, ms: Math.round(performance.now() - t0) }); }
   const t0 = performance.now();
   const scene = kept?.layout.moon ?? (spec.part ? moonPracticeScene(spec.part) : moonScene(spec.seed, spec.level, spec.scene));
+  // its shooting star (two scenes a level, Q143; none in the tutorial): kept with the scene, so one picked up again has it too
+  if (!kept && !spec.part) scene.star = moonStar(spec.seed, spec.level, spec.scene);
   moonWorld.setScene(scene, kept?.settled?.poses ?? null);
   moon3d.setScene(scene);
+  if (scene.star) L('moon: a shooting star planned', { level: scene.level, scene: scene.scene, ...scene.star });
   current = { id: spec.id, layout: { level: lv, seed: scene.seed, moon: scene, stack: scene.structures.map(s => s.name).join('+'), things: [] }, parts: null, check: null, tries: 0, ms: 0 };
   current.ms = Math.round(performance.now() - t0);
   mo.scene = scene;
@@ -939,6 +1000,7 @@ async function makeMoonScene(lv, kept, spec) {
   $('hint').hidden = true;
   renderTut();
   perf.frames = 0; perf.physMs = 0; perf.dropped = 0; perf.at = performance.now();
+  drawing?.restart();
   glowIdle = 0; glowsSaid = 0;
   renderTally();
   L(kept ? 'moon scene picked up again' : tut ? 'tutorial: a part' : 'moon scene', {
@@ -1044,6 +1106,7 @@ function moonTick(dt, draw) {
   moon3d.setAim(p, lit);
   blastHand(ok, null, p && [p[0], 0, p[2]]);
   moon3d.render();
+  drawing?.frame(performance.now());
 }
 
 // The thing that moves in the way, for the scene drawn (Q106): the one its
@@ -1517,7 +1580,7 @@ $('nextBtn').onclick = () => {
     showMap(unlock);
     return;
   }
-  if (o === 'all') { game = createGame(newSeed(), game); saveGame(); current = null; round = null; ended = null; settled = null; showMap(); return; }
+  if (o === 'all') { game = opened(createGame(newSeed(), game)); saveGame(); current = null; round = null; ended = null; settled = null; showMap(); return; }
   startScene();
 };
 // Try again for more stars (Q118, developer, 2026-11-17): the scene just won, as a scene tapped on the
@@ -1591,7 +1654,7 @@ $('againLevel').onclick = () => {
 $('againGame').onclick = () => {
   $('ask').hidden = true;
   const was = { ...game };
-  game = createGame(newSeed(), { stars: game.stars }, game.mode);   // as Start over: how hard and the stars are kept
+  game = opened(createGame(newSeed(), { stars: game.stars }, game.mode));   // as Start over: how hard and the stars are kept
   parked = null;
   L('start again: the whole game from level 1', { was, seed: game.seed, reached: game.reached });
   startLevel(1);
@@ -1648,6 +1711,19 @@ window.topple = {
     const t = stage?.three;
     return t && { level: drawing?.level, pixelRatio: t.renderer.getPixelRatio(), shadows: t.renderer.shadowMap.enabled ? t.renderer.shadowMap.type : 'off', reflections: !!t.scene.environment };
   },
+  // the camera-like look (Q139): set it on both worlds' drawings to compare, e.g.
+  // look({ tone: 'aces', exposure: 1, lights: { hemi: 0.8, sun: 1.2 }, glowRaw: true })
+  look(l) {
+    const set = [stage?.three, moon3d?.three].filter(Boolean).map(t => ({
+      ...setLook(t.renderer, l),
+      lights: scaleLights(t.scene, l.lights),
+      glowRaw: l.glowRaw === undefined ? undefined : glowRaw(t.scene, l.glowRaw),
+    }));
+    L('look set (checking)', { ...l, drawings: set });
+    return set[0] ?? null;
+  },
+  // the park's ground and sun (lab, 2026-11-21), e.g. park({ ground: 'lawn', sun: 'game' }); then level(1, i) to rebuild
+  park(o) { const m = stage?.parkMode(o) ?? null; L('park mode (checking)', m); return m; },
   step(sec, dt = 1 / 60) { for (let i = 0, n = Math.round(sec / dt); i < n; i++) tick(dt, i === n - 1); return this.state(); },
   throw(aim = 0, up = 20) { return doThrow({ power: current.layout.power, aim, up }); },
   // a drag on the park, as a finger would (px from where it starts)
@@ -1711,7 +1787,7 @@ window.topple = {
   // the moon base (Q119): its state; drop, turn, steer, hold the aim as the pad or keys would
   moon: () => (onMoon() ? {
     f: { ...mo.f }, span: mo.scene.span, structures: mo.scene.structures.map(s => s.name), blocks: moonWorld.blocks.length, down: moonWorld.blocks.filter(b => !b.down).length,
-    lit: mo.lit, held: mo.held, aim: moonAim(), earth: moon3d.earthAt(), shootingStars: moon3d.shootingStars(), turnShown: !$('turnBtn').hidden,
+    lit: mo.lit, held: mo.held, aim: moonAim(), earth: moon3d.earthAt(), shootingStars: moon3d.shootingStars(), star: moon3d.starPlan(), turnShown: !$('turnBtn').hidden,
   } : null),
   moonDrop: () => moonDrop('hook'),
   moonTurn: (dir = 0) => moonTurn('hook', dir),
@@ -1735,7 +1811,7 @@ window.topple = {
     teach: bl.teach, teachShown: !$('blastTeach').hidden, toast: $('blastToast').hidden ? '' : $('blastToast').textContent, powerDrawn: !!bl.fx?.powerShown,
     chip: document.querySelector('#balls .blastchip')?.textContent ?? '', endLine: $('overBlast').hidden ? '' : $('overBlast').textContent, aced: !$('overAced').hidden, arms: bl.arms.length,
   }),
-  blastTaught(on) { if (on !== undefined) { blastTaught = !!on; try { if (on) storage?.setItem(BLAST_TAUGHT_KEY, '1'); else storage?.removeItem(BLAST_TAUGHT_KEY); } catch { /* blocked */ } L('blast taught set (checking)', { on: !!on }); } return blastTaught; },
+  blastTaught(on) { if (on !== undefined) { blastTaught = !!on; try { if (on) storage?.setItem(testKey(BLAST_TAUGHT_KEY), '1'); else storage?.removeItem(testKey(BLAST_TAUGHT_KEY)); } catch { /* blocked */ } L('blast taught set (checking)', { on: !!on }); } return blastTaught; },
   blastGotIt: () => $('btGo').onclick(),
   // the throws whose path first touches park block i: [{ aim, up, off (m across from its middle) }], the most centred first
   throwsAt(i) {

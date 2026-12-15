@@ -15,8 +15,16 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { rng } from '../core/topple.js';
 import { crossing, perched } from '../core/topple-animals.js';
 import { equirect, moonSpot, MOON, cloudAt } from '../core/topple-sky.js';
+import { photoDir, groundPoint, groundRings } from '../core/park-ground.js';
+import { loadModels, copies, contacts } from './topple-models.js';
+import { triplanar, smooth } from './topple-tri.js';
+import { fir } from './topple-fir.js';
+import { saguaro } from './topple-cactus.js';
 
+// Topple!'s photos (sources and licences: data/topple/CREDITS.md).
 export const PHOTO_DIR = 'data/topple/';
+// The photos for levels 2-5 (2026-11-22; sources: its CREDITS.md).
+export const LEVELS_DIR = 'data/topple/levels/';
 
 // Each surface: its files and how many metres one copy covers (Poly
 // Haven's sizes). arm: ambient occlusion, roughness and metalness in one
@@ -35,33 +43,43 @@ export const SURFACES = {
   barrel: { asset: 'wooden_barrel', size: 1.29, arm: true },
   timber: { asset: 'weathered_brown_planks', size: 1.8, arm: true },
   rock: { asset: 'cliff_side', size: 1.83, arm: true },
+  // 
+  cleanSnow: { asset: 'snow010a', size: 1.5, arm: true, dir: LEVELS_DIR },
+  boulder: { asset: 'rock_boulder_dry', size: 1.8, arm: true, dir: LEVELS_DIR },
 };
 
 // Each level: its sky photo, ground, which surface each block material
 // wears, the sun (from the structure, × SCALE as level 1's), and what else
 // is drawn. fog: the haze far off, the colour of the photo's horizon.
 export const SETTINGS = {
-  2: { name: 'site', sky: 'construction_yard', ground: 'pad', surfaces: ['steel', 'concrete', 'brick', 'planks', 'pad', 'paint', 'galv'],
+  // (the lab, 2026-11-22: `photo`: the photo's own ground, as the park's: its
+  // camera camH m up, the ground out to R m, the shadows over it at `shade`;
+  // `models`: the photographed models its scenery uses)
+  2: { name: 'site', sky: 'construction_yard', ground: 'photo', photo: { camH: 1.7, R: 120, shade: 0.42 }, models: ['barrier', 'cement', 'barrelBlue'],
+    surfaces: ['steel', 'concrete', 'brick', 'planks', 'paint', 'galv'],
     mats: { steel: 'steel', concrete: 'concrete', brick: 'brick', wood: 'planks' }, sling: 'planks', sun: [1.4, 4.2, 2.6], hemi: 0.7 },
-  3: { name: 'snow', sky: 'lago_disola', ground: 'snow', surfaces: ['snow', 'bark', 'planks', 'steel', 'concrete'],
-    mats: { ice: 'ice', wood: 'planks' }, sling: 'planks', sun: [-1.2, 4.2, 2.6], hemi: 0.8 },
-  4: { name: 'desert', sky: 'goegap', ground: 'sand', surfaces: ['sand', 'barrel', 'timber', 'rock', 'planks', 'steel'],
+  3: { name: 'snow', sky: 'snowy_field', skyDir: LEVELS_DIR, ground: 'photo', photo: { camH: 1.6, R: 120, shade: 0.34, shadeColour: '#1E2C4A' }, surfaces: ['cleanSnow', 'boulder', 'bark', 'planks', 'steel', 'paint'], ice: 'ice004',
+    mats: { ice: 'ice', wood: 'planks' }, sling: 'planks', sun: [1.5, 3.6, 2.1], hemi: 0.8 },
+  4: { name: 'desert', sky: 'goegap', ground: 'photo', photo: { camH: 1.6, R: 120, shade: 0.46, shadeColour: '#1A0E04' }, models: ['boulderA', 'boulderB', 'boulderC'], leaf: true, surfaces: ['barrel', 'timber', 'planks', 'steel', 'boulder'],
     mats: { wood: 'timber', barrel: 'barrel' }, sling: 'planks', sun: [1.6, 4.4, 2.4], hemi: 0.75 },
   // Star Light (developer, 2026-11-12, Q87: "Night time with a moon and
   // stars in the sky. Similar vista to the winter level but low light"):
-  // level 3's photo at night (its sky swapped for stars, its land moonlit:
-  // nightSky()), the moon for the sun; `lights` the scene's own at night.
-  5: { name: 'night', sky: 'lago_disola', night: true, ground: 'snow', surfaces: ['snow', 'bark', 'planks', 'steel', 'concrete'],
+  // the moon for the sun; `lights` the scene's own at night.
+  // (the lab, 2026-11-22: level 3's snowy field at night, made once by a script
+  // (its sky, stars and Milky Way; its land moonlit; its skyline in a file), and
+  // its snow underfoot)
+  5: { name: 'night', sky: 'snowy_night', skyDir: LEVELS_DIR, skyline: 'skyline_snowy_night', matte: 'matte_snowy_night', night: true, ground: 'photo', photo: { camH: 1.6, R: 120, shade: 0.5, shadeColour: '#02040C' }, surfaces: ['cleanSnow', 'boulder', 'bark', 'planks', 'steel'],
     mats: { glow: 'glow' }, sling: 'planks', sun: [1.8, 4.4, 1.6], hemi: 0.45,
     lights: { hemi: ['#7C90C8', '#1C2236'], sun: ['#B8C8FF', 0.55], fill: ['#8496D8', 0.12] } },
 };
 
 const loader = new THREE.TextureLoader();
 const images = new Map();   // file -> Promise<Texture> (the one image each)
-function loadTex(file) {
+function loadTex(file, dir = PHOTO_DIR) {
   // a load that failed is forgotten, so the next scene tries again (review TOP-3)
-  if (!images.has(file)) images.set(file, new Promise((ok, fail) => loader.load(PHOTO_DIR + file, ok, undefined, () => { images.delete(file); fail(new Error(`${file} not loaded`)); })));
-  return images.get(file);
+  const key = dir + file;
+  if (!images.has(key)) images.set(key, new Promise((ok, fail) => loader.load(key, ok, undefined, () => { images.delete(key); fail(new Error(`${file} not loaded`)); })));
+  return images.get(key);
 }
 // A copy of a loaded texture: colour (sRGB) or data, on uv `channel`, repeated.
 function variant(t, { colour = false, channel = 0, repeat = null } = {}) {
@@ -76,7 +94,7 @@ function variant(t, { colour = false, channel = 0, repeat = null } = {}) {
 async function loadSurface(key) {
   const s = SURFACES[key], a = s.asset;
   const files = [`${a}_col.jpg`, `${a}_nor.jpg`, ...(s.arm ? [`${a}_arm.jpg`] : s.rough ? [`${a}_rough.jpg`] : [])];
-  const [col, nor, third] = await Promise.all(files.map(loadTex));
+  const [col, nor, third] = await Promise.all(files.map(f => loadTex(f, s.dir)));
   return { col, nor, arm: s.arm ? third : null, rough: s.rough ? third : null };
 }
 // A material in a surface's photos: on uv `channel` (1: the blocks' metres,
@@ -120,6 +138,15 @@ const rodTo = (a, b, r, mat, seg = 10) => {
   m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
   return m;
 };
+// A work lamp's face: a tube across a dimpled reflector, behind glass.
+const lampTex = () => canvasTex(128, 96, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.6);
+  gr.addColorStop(0, '#F4F2E6'); gr.addColorStop(0.35, '#B9BBB8'); gr.addColorStop(1, '#6E7478');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let y = 4; y < h; y += 8) for (let x = 4 + (y % 16 ? 4 : 0); x < w; x += 8) { g.fillStyle = (x + y) % 3 ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.14)'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+  g.fillStyle = '#E9E6D4'; g.fillRect(14, h / 2 - 5, w - 28, 10); g.fillStyle = '#8A8C8C'; g.fillRect(8, h / 2 - 7, 8, 14); g.fillRect(w - 16, h / 2 - 7, 8, 14);
+  g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(46, 0); g.lineTo(0, 62); g.fill();
+});
 // A radial fade for a ground disc's edge (opaque inside 0.6 of its radius).
 const fadeTex = () => canvasTex(256, 256, (g, w, h) => {
   const gr = g.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w / 2);
@@ -141,8 +168,8 @@ export function heapShape(rx, rz, H, seed) {
 // A boulder (unit size: about 2 across, 1.2 tall, its middle at 0): a
 // lumpy ball with a few flat cuts, as weathered rock breaks (level 4's
 // first, smooth and tinted, looked like tomatoes), flattened.
-function boulderGeo(seed) {
-  const geo = new THREE.IcosahedronGeometry(1, 4), q = geo.attributes.position, r = rng(seed);
+function boulderGeo(seed, detail = 4) {
+  const geo = new THREE.IcosahedronGeometry(1, detail), q = geo.attributes.position, r = rng(seed);
   const bumps = Array.from({ length: 9 }, () => [r() * 2 - 1, r() * 0.8 - 0.1, r() * 2 - 1, (r() - 0.35) * 0.5, 2 + r() * 6]);
   const cuts = Array.from({ length: 4 }, () => { const n = new THREE.Vector3(r() - 0.5, r() * 0.6, r() - 0.5).normalize(); return { n, d: 0.7 + r() * 0.2 }; });
   for (let i = 0; i < q.count; i++) {
@@ -191,10 +218,17 @@ export async function makeSetting(n, ctx) {
   const t0 = performance.now();
   const maps = {};
   await Promise.all(S.surfaces.map(async k => { maps[k] = await loadSurface(k); }));
-  const skyTex = await loadTex(`sky_${S.sky}.jpg`);
-  // the sky: the photo all round (at night, made dark: nightSky); it lights the shiny parts too
+  const models = await loadModels(S.models ?? []);
+  const skyTex = await loadTex(`sky_${S.sky}.jpg`, S.skyDir);
+  const leafTex = S.leaf ? await loadTex('leaf.png', PARK_DIR) : null;
+  const skyline = S.skyline ? await fetch(`${LEVELS_DIR}${S.skyline}.json`).then(r => { if (!r.ok) throw new Error(`${S.skyline}.json not loaded`); return r.json(); }) : null;
+  const matteTex = S.matte ? await loadTex(`${S.matte}.jpg`, LEVELS_DIR) : null;
+  const moonTex = S.night ? await loadTex('moon_disc.jpg', LEVELS_DIR) : null;
+  const iceMaps = S.ice ? await Promise.all(['col', 'nor'].map(k => loadTex(`${S.ice}_${k}.jpg`, LEVELS_DIR))) : null;
+  // the sky: the photo all round (at night, made so beforehand); it lights the shiny parts too
   let bg, night = null;
-  if (S.night) { night = nightSky(skyTex.image); bg = night.tex; } else bg = skyTex.clone();
+  bg = skyTex.clone();
+  if (S.night) night = { rows: skyline.rows, H: skyline.H, matte: matteTex, top: skyline.top, low: skyline.low, moon: moonTex, ms: 0, skyline: [0, 0.25, 0.5, 0.75].map(f => Math.round(1000 * skyline.rows[Math.floor(f * skyline.rows.length)] / skyline.H) / 1000) };
   bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.needsUpdate = true;
   const pm = new THREE.PMREMGenerator(ctx.renderer), env = pm.fromEquirectangular(bg).texture; pm.dispose();
   const horizon = S.night ? '#141C33' : horizonColour(skyTex.image);
@@ -207,7 +241,7 @@ export async function makeSetting(n, ctx) {
   // block materials: a photo surface on uv1 (worldUV), ice, or glowing (one a colour)
   const blockMats = {};
   for (const [mat, sk] of Object.entries(S.mats)) {
-    if (sk === 'ice') blockMats.ice = iceMat();
+    if (sk === 'ice') blockMats.ice = iceMat(iceMaps);
     else if (sk === 'barrel') blockMats.barrel = barrelMats(maps.barrel, maps.timber);
     else if (sk === 'glow') blockMats.glow = glowMats();
     else blockMats[mat] = photoMat(maps[sk], { channel: 1, extra: sk === 'steel' ? { envMapIntensity: 1.2 } : {} });
@@ -223,6 +257,31 @@ export async function makeSetting(n, ctx) {
     out.ballRing = false;
     out.decorateBall = m => m.add(halo('#FFE6A0', 0.07 * 3.2, 0.35));
   } else out.ballMat = photoMat(maps.steel, { repeat: [0.3, 0.3], extra: { color: '#6A6F76', metalness: 0.7, envMapIntensity: 1.1 } });
+  // what a Hardest mover is drawn in (topple-scene.js; the lab: the photos)
+  if (S.name === 'desert') {
+    out.moverMats = {
+      cartSide: photoMat(maps.timber, { repeat: [1, 0.35], extra: { color: '#B79A80', metalness: 0 } }),
+      cartIron: photoMat(maps.steel, { repeat: [0.4, 0.4], extra: { color: '#6E6A66', metalness: 0.8 } }),
+      rock: triplanar(maps.boulder.col, maps.boulder.nor, 0.7, { color: '#B8A894' }),
+      tie: photoMat(maps.timber, { repeat: [0.2, 1], extra: { color: '#8A7360', metalness: 0 } }),
+      rail: photoMat(maps.steel, { repeat: [6, 0.1], extra: { color: '#8C8078', metalness: 0.8 } }),
+    };
+  }
+  if (S.name === 'snow') {
+    out.moverMats = {
+      snow: photoMat(maps.cleanSnow, { repeat: [1.6, 1], extra: { color: '#FFFCF6', metalness: 0 } }),
+      machine: Object.assign(photoMat(maps.paint, { repeat: [1, 0.6], extra: { color: '#2F6FB8', metalness: 0.4, side: THREE.DoubleSide } }), { map: null }),
+    };
+    out.packed = packed;
+  }
+  if (S.name === 'site') {
+    out.moverMats = {
+      girder: Object.assign(photoMat(maps.paint, { repeat: [2, 0.25], extra: { color: '#D8601F', metalness: 0.35 } }), { map: null }),   // (its own orange, the photo's wear)
+      brickSide: photoMat(maps.brick, { repeat: [0.45, 0.3], extra: { metalness: 0 } }),
+      brickTop: photoMat(maps.brick, { repeat: [0.45, 0.3], extra: { metalness: 0 } }),
+      pallet: photoMat(maps.planks, { repeat: [1, 0.2], extra: { metalness: 0 } }),
+    };
+  }
   out.slingMat = photoMat(maps.planks, { repeat: [0.15, 0.6], extra: { color: '#C9A27A' } });
   // glowing blocks: a halo each, and a light among them that dims as they break
   if (blockMats.glow) {
@@ -237,17 +296,49 @@ export async function makeSetting(n, ctx) {
       const mid = k => (Math.min(...bs.map(b => b[k])) + Math.max(...bs.map(b => b[k]))) / 2;
       glowLight.position.set(mid('x'), Math.min(1.2, mid('y')), Math.max(...bs.map(b => b.z + b.d / 2)) + 0.4);
     };
-    out.glowNow = () => { const on = lit.filter(m => m.visible).length; glowLight.intensity = lit.length ? 7 * on / lit.length : 0; return on; };
+    // (the photo's snow takes no light, so each glowing block has a pool of
+    // its colour on the snow under it, fainter the higher it is)
+    const pools = [];
+    const poolMat = c => new THREE.MeshBasicMaterial({ map: poolTex(), color: c || '#FFFFFF', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const poolGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const placedWas = out.placed;
+    out.placed = (meshes, parts) => {
+      placedWas(meshes, parts);
+      // many blocks' halos over each other went white: each fainter the more there are
+      const n = parts.blocks.filter(b => b.mat === 'glow').length;
+      for (const m of meshes) for (const q of m.children) if (q.isSprite) q.material.opacity = 0.42 / Math.sqrt(Math.max(1, n / 4));
+      for (const p of pools) { group.remove(p.m); p.m.material.dispose(); }
+      pools.length = 0;
+      if (!S.photo) return;
+      meshes.forEach((m, i) => {
+        const b = parts.blocks[i];
+        if (b?.mat !== 'glow') return;
+        const q = new THREE.Mesh(poolGeo, poolMat(b.c)); q.renderOrder = 1; group.add(q);
+        pools.push({ m: q, of: m, size: 1.5 + 1.6 * Math.max(b.w, b.d) });
+      });
+    };
+    out.glowNow = () => {
+      const on = lit.filter(m => m.visible).length; glowLight.intensity = lit.length ? 7 * on / lit.length : 0;
+      const each = 1 / Math.sqrt(Math.max(1, pools.length / 4));
+      for (const p of pools) {
+        const k = p.of.visible ? Math.max(0, 1 - p.of.position.y / 2.6) : 0;
+        p.m.visible = k > 0.02;
+        if (p.m.visible) { const s = p.size * (1 + 0.5 * p.of.position.y); p.m.position.set(p.of.position.x, 0.012, p.of.position.z); p.m.scale.set(s, 1, s); p.m.material.opacity = 0.42 * k * each; }
+      }
+      return on;
+    };
   }
 
   /* ---------- the ground ---------- */
-  if (S.ground === 'pad') {
-    // the building site's poured pad (mockup v7), opaque, its 1 m joints on top; the photo's yard beyond
-    const pad = mesh(new THREE.PlaneGeometry(16, 26), photoMat(maps.pad, { repeat: [16 / 2.12, 26 / 2.12], extra: { polygonOffset: true, polygonOffsetFactor: -2, metalness: 0 } }), [0, 0.002, -7], { cast: false });
-    pad.rotation.x = -Math.PI / 2; group.add(pad);
-    const joints = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(60,55,50,.55)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 128, 0, 3, h); g.fillRect(0, i * 128, w, 3); } }, [16 / 4, 26 / 4]);
-    const jm = mesh(new THREE.PlaneGeometry(16, 26), new THREE.MeshStandardMaterial({ map: joints, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false }), [0, 0.003, -7], { cast: false });
-    jm.rotation.x = -Math.PI / 2; group.add(jm);
+  if (S.photo) {
+    // the photo's own ground, laid flat (photoGround), and over it a
+    // see-through layer that shows only the shadows
+    const gtex = bg.clone(); gtex.mapping = THREE.UVMapping; gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = ctx.renderer.capabilities.getMaxAnisotropy(); gtex.needsUpdate = true;
+    const ground = photoGround(gtex, S.photo.camH, S.photo.R);
+    const shade = mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: S.photo.shade, color: S.photo.shadeColour ?? '#000000', depthWrite: false }), [0, 0.003, -10], { cast: false });
+    shade.rotation.x = -Math.PI / 2;
+    group.add(ground, shade, buried());
+    out.place = (x, z) => ground.userData.place(x, z);
   } else {
     // snow or sand all round, fading at its edge into the photo's own land
     const R = 34, sk = SURFACES[S.ground];
@@ -289,10 +380,13 @@ export async function makeSetting(n, ctx) {
       g.add(mesh(new THREE.BoxGeometry(0.5, 0.28, 0.5), photoMat(maps.concrete ?? maps.steel, { repeat: [0.2, 0.1] }), [0, 0.14, 0]));
       g.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, h, 14), photoMat(maps.galv, { repeat: [0.15, 1.3], extra: { metalness: 0.8, envMapIntensity: 1.2 } }), [0, h / 2, 0]));
       g.add(mesh(new THREE.BoxGeometry(1.0, 0.1, 0.12), greyMetal, [0, h, 0]));
-      const bulb = std({ color: '#FFF6D0', emissive: '#FFE9A0', emissiveIntensity: 0.6 });
+      // (each lamp a ribbed case, a rim, its glass over a reflector and tube)
+      const bulb = std({ map: lampTex(), roughness: 0.15, metalness: 0.1, envMapIntensity: 1.4 }), dark = std({ color: '#2A2E31', roughness: 0.55, metalness: 0.4 }), rim = std({ color: '#C9A021', roughness: 0.5, metalness: 0.2 });
       for (const dx of [-0.32, 0.32]) {
-        g.add(mesh(new THREE.BoxGeometry(0.36, 0.3, 0.16), std({ color: '#2E3438', roughness: 0.6 }), [dx, h + 0.2, 0]));
-        g.add(mesh(new THREE.BoxGeometry(0.3, 0.24, 0.02), bulb, [dx, h + 0.2, 0.09], { cast: false }));
+        g.add(mesh(new THREE.BoxGeometry(0.36, 0.3, 0.12), dark, [dx, h + 0.2, 0]));
+        for (let k = -3; k <= 3; k++) g.add(mesh(new THREE.BoxGeometry(0.012, 0.26, 0.05), dark, [dx + k * 0.045, h + 0.2, -0.08]));
+        g.add(mesh(new THREE.BoxGeometry(0.3, 0.24, 0.02), bulb, [dx, h + 0.2, 0.065], { cast: false }));
+        for (const [w2, h2, x2, y2] of [[0.38, 0.035, 0, 0.14], [0.38, 0.035, 0, -0.14], [0.035, 0.3, 0.175, 0], [0.035, 0.3, -0.175, 0]]) g.add(mesh(new THREE.BoxGeometry(w2, h2, 0.04), rim, [dx + x2, h + 0.2 + y2, 0.075]));
       }
       g.position.set(...p.at);
       return g;
@@ -302,13 +396,17 @@ export async function makeSetting(n, ctx) {
       // grey stone; the cliff photo came out rusty brown, like wood). Its snow
       // went (developer, 2026-11-12: the snow on top didn't look like snow:
       // "I suggest we just make it a rock").
-      const m = mesh(boulderGeo(p.seed), photoMat(maps.concrete, { repeat: [1.2, 1.2], extra: { color: '#A3A8AE', metalness: 0 } }));
+      // (the same shape, finer and smooth, in a boulder's photo from three sides)
+      const m = maps.boulder ? mesh(smooth(boulderGeo(p.seed, 14)), triplanar(maps.boulder.col, maps.boulder.nor, 1.1, { color: '#7E8288', roughness: 0.92 }))
+        : mesh(boulderGeo(p.seed), photoMat(maps.concrete, { repeat: [1.2, 1.2], extra: { color: '#A3A8AE', metalness: 0 } }));
       m.scale.set(p.rx / 0.95, p.H / 0.6, p.rz / 0.95);
       m.position.set(...p.at); m.rotation.y = p.yaw;
       return m;
     },
     pine(p) {
       // a pine: a barked trunk and four tiers of drooping, snow-topped branches
+      // (a fir, its sprays of needles round the physics' tiers: topple-fir.js)
+      if (maps.cleanSnow) return fir({ tiers: p.tiers, h: p.h, r: p.r }, photoMat(maps.bark, { repeat: [0.4, 2], extra: { metalness: 0 } }), { snow: p.snow ?? 0.34, seed: p.seed ?? 3, cast: p.cast ?? true, density: p.density ?? 1 });
       const g = new THREE.Group(), [x, , z] = p.at;
       g.add(mesh(new THREE.CylinderGeometry(p.r * 0.5, p.r, p.h, 12), photoMat(maps.bark, { repeat: [0.4, 2] }), [x, p.h / 2, z]));
       const needles = std({ map: needleTex(), color: '#FFFFFF', roughness: 0.9 });
@@ -325,10 +423,19 @@ export async function makeSetting(n, ctx) {
     scrub(p) {
       // desert scrub: level 1's leafy bush in sagebrush's grey-greens, smaller leaves
       const ys = p.balls.map(b => b.at[1] + b.r);
+      // (small dry photo leaves, grey-green and straw, through which its shaded inside shows)
+      if (leafTex) {
+        const look = { ...SCRUB, geo: scrubLeaf(), mat: scrubMat(leafTex) };
+        const g = ctx.leafy(p.balls, look.tints, 0, Math.max(...ys), ctx.LEAF, true, look);
+        g.add(twigs(p.balls));
+        return g;
+      }
       return ctx.leafy(p.balls, ['#8C9A6E', '#9DAA7E', '#77865C'], 0, Math.max(...ys), ctx.LEAF * 0.75);
     },
     cactus(p) {
       // a saguaro: a ribbed trunk with a rounded top, two arms bending up
+      // (deeper ribs, a weathered skin, spines: topple-cactus.js)
+      if (leafTex) return saguaro(p);
       const g = new THREE.Group(), [x, , z] = p.at, mat = std({ map: cactusTex(), color: '#FFFFFF', roughness: 0.7 });
       g.add(mesh(ribbed(p.r, p.h), mat, [x, 0, z]));
       for (const a of p.arms) {
@@ -345,22 +452,14 @@ export async function makeSetting(n, ctx) {
   /* ---------- decor, out of play ---------- */
   const decor = [];
   if (S.name === 'site') {
-    // cones, pipes and a pallet of bricks by the yard's edge (mockup v1), well out of reach
-    const cone = std({ color: '#F06A28', roughness: 0.6 }), white = std({ color: '#FFFFFF' });
-    for (const [cx, cz] of [[-4.6, -16.5], [-3.2, -16.2], [3.6, -15.8], [5.1, -16.4], [-7.5, -15], [9.5, -15.4]]) {
-      group.add(mesh(new THREE.ConeGeometry(0.2, 0.55, 18), cone, [cx, 0.3, cz]), mesh(new THREE.CylinderGeometry(0.115, 0.14, 0.09, 18), white, [cx, 0.31, cz]), mesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), cone, [cx, 0.02, cz]));
-    }
-    const pipe = photoMat(maps.paint, { repeat: [1, 2], extra: { color: '#7FA6D8', metalness: 0.5 } });
-    [[-0.5, 0.25], [0, 0.25], [0.5, 0.25], [-0.25, 0.68], [0.25, 0.68], [0, 1.11]].forEach(([dx, y]) => { const m = mesh(new THREE.CylinderGeometry(0.25, 0.25, 4, 18), pipe, [-9 + dx, y, -17.5]); m.rotation.x = Math.PI / 2; group.add(m); });
-    group.add(mesh(new THREE.BoxGeometry(1.1, 0.14, 1.1), photoMat(maps.planks, { repeat: [1, 1] }), [6.5, 0.07, -16.8]));
-    const pal = new THREE.BoxGeometry(1.0, 0.8, 1.0); worldUV(pal, 1, 0.8, 1, 3, 99);
-    group.add(mesh(pal, photoMat(maps.brick, { channel: 1 }), [6.5, 0.54, -16.8]));
+    siteDecor(group, maps, models);
     decor.push(rat(group));
   } else if (S.name === 'snow') {
     // a snowman off to the right, and young pines at the edge of the snow
-    const snow = photoMat(maps.snow, { repeat: [0.7, 0.7], extra: { color: '#FAFCFE', metalness: 0 } });
+    const snow = photoMat(maps.cleanSnow ?? maps.snow, { repeat: [1.6, 1], extra: { color: '#FFFCF6', metalness: 0 } });
     const sm = new THREE.Group(), coal = std({ color: '#1C1C1E', roughness: 0.6 });
-    [[0.42, 0.38], [0.3, 0.98], [0.21, 1.42]].forEach(([r, y]) => sm.add(mesh(new THREE.SphereGeometry(r, 24, 16), snow, [0, y, 0])));
+    [[0.42, 0.38], [0.3, 0.98], [0.21, 1.42]].forEach(([r, y], k) => sm.add(mesh(packed(r, 40 + k), snow, [0, y, 0])));   // (packed snow, not smooth balls)
+    group.add(contacts([{ x: 4.2, z: -10.5, w: 1.5, d: 1.2 }], 0.35));
     for (const s of [-1, 1]) sm.add(mesh(new THREE.SphereGeometry(0.025, 8, 6), coal, [s * 0.07, 1.48, 0.19]));
     for (const y of [0.9, 1.04, 1.18]) sm.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), coal, [0, y, 0.29]));
     const nose = mesh(new THREE.ConeGeometry(0.035, 0.2, 10), std({ color: '#E8742A' }), [0, 1.42, 0.29]); nose.rotation.x = Math.PI / 2; sm.add(nose);
@@ -371,18 +470,18 @@ export async function makeSetting(n, ctx) {
     decor.push(bunny(group));
     for (const [px, pz, s] of [[-8, -15, 1.3], [-10.5, -18, 1.6], [9.5, -17, 1.4], [12, -21, 1.8]]) {
       const tiers = [[1.4, 0.8], [2.2, 0.62], [2.9, 0.45], [3.4, 0.3]].map(([y, r]) => ({ r: r * s, at: [px, y * s, pz] }));
-      group.add(builders.pine({ at: [px, 0, pz], r: 0.12 * s, h: 3.9 * s, tiers }));
+      group.add(builders.pine({ at: [px, 0, pz], r: 0.12 * s, h: 3.9 * s, tiers, seed: Math.round(50 - px), cast: false, density: 0.8 }));
+      group.add(contacts([{ x: px, z: pz, w: 2.2 * s, d: 1.8 * s }], 0.35));
     }
   } else if (S.name === 'desert') {
     // boulders off to the sides (the photo's rock formations beyond), and a rattlesnake on the move
     // (first drawn smooth and tinted orange, they looked like tomatoes: rougher, the photo's own colour, more of it)
-    const rock = photoMat(maps.rock, { repeat: [3.5, 3.5], extra: { color: '#E8D6C2', metalness: 0 } });
-    for (const [rx, rz, s, seed] of [[-7.5, -12, 1.6, 3], [8.5, -14, 2.2, 5], [5, -21, 2.8, 7], [-12, -19, 3.2, 9], [-4.5, -9.5, 0.7, 11]]) {
-      const geo = boulderGeo(seed);
-      const m = mesh(geo, rock, [rx, s * 0.25, rz]);
-      m.scale.setScalar(s); m.rotation.y = seed;
-      group.add(m);
-    }
+    // (photographed boulders of the same desert, Namaqualand, where the photo was taken)
+    const A = [{ x: -8.2, z: -12.6, y: -0.3, yaw: 2.5, s: 0.8 }, { x: 11.5, z: -15.5, y: -0.2, yaw: 2.2, s: 1.15 }];
+    const B = [{ x: 8.6, z: -13.2, y: -0.15, yaw: 0.9, s: 0.8 }, { x: -11.8, z: -16.5, y: -0.2, yaw: 3.6, s: 1.2 }];
+    const Cc = [{ x: -6.2, z: -11.4, y: -0.06, yaw: 0.4, s: 0.9 }, { x: 6.4, z: -12.2, y: -0.08, yaw: 2.6, s: 1.1 }, { x: -4.9, z: -13.6, y: -0.05, yaw: 4.4, s: 0.55 }, { x: 10.2, z: -11.6, y: -0.05, yaw: 5.4, s: 0.6 }];
+    for (const [model, at] of [[models.boulderA, A], [models.boulderB, B], [models.boulderC, Cc]]) group.add(copies(model, at, { cast: false }));
+    group.add(contacts([...A.map(a => ({ x: a.x - 0.25 * a.s, z: a.z - 0.1, w: 3.2 * a.s, d: 3.6 * a.s, yaw: a.yaw })), ...B.map(a => ({ x: a.x - 0.25 * a.s, z: a.z - 0.1, w: 3.4 * a.s, d: 3.2 * a.s, yaw: a.yaw })), ...Cc.map(a => ({ x: a.x - 0.1, z: a.z, w: 1.8 * a.s, d: 1.1 * a.s, yaw: a.yaw }))], 0.6));
     decor.push(snake(group));
   } else if (S.name === 'night') {
     // young pines at the edge of the snow (as level 3's), the moon, a cloud
@@ -390,7 +489,8 @@ export async function makeSetting(n, ctx) {
     // frightened'"), and the owl on a bare tree at the view's side
     for (const [px, pz, s] of [[-8, -15, 1.3], [-10.5, -18, 1.6], [9.5, -19, 1.4], [12, -22, 1.8]]) {
       const tiers = [[1.4, 0.8], [2.2, 0.62], [2.9, 0.45], [3.4, 0.3]].map(([y, r]) => ({ r: r * s, at: [px, y * s, pz] }));
-      group.add(builders.pine({ at: [px, 0, pz], r: 0.12 * s, h: 3.9 * s, tiers }));
+      group.add(builders.pine({ at: [px, 0, pz], r: 0.12 * s, h: 3.9 * s, tiers, seed: Math.round(50 - px), cast: false, density: 0.8 }));
+      group.add(contacts([{ x: px, z: pz, w: 2.2 * s, d: 1.8 * s }], 0.5));
     }
     decor.push(sky(group, ctx.camera, night, ctx.covers ?? (() => [])));
     decor.push(owl(group, photoMat(maps.bark, { repeat: [0.4, 2], extra: { color: '#8D8A96' } }), ctx.sound ?? (() => {})));
@@ -409,7 +509,223 @@ export async function makeSetting(n, ctx) {
   out.fxLive = () => fx.live;
   out.ms = Math.round(performance.now() - t0);
   out.files = images.size;
+  // (the lab, for the log: what is new in it)
+  out.lab = { ground: S.photo ? 'photo' : 'surface', ...(S.models ? { models: Object.fromEntries(S.models.map(k => [k, models[k].tris])) } : {}) };
   return out;
+}
+
+/* ---------- the building site's scenery (the lab, 2026-11-22) ---------- */
+
+// Round the yard's edge, well out of reach: concrete barriers, oil drums and
+// bags of cement on pallets (photographed models), a pallet of bricks, cones.
+function siteDecor(group, maps, models) {
+  // the barriers: along the yard's far edge, one knocked askew
+  group.add(copies(models.barrier, [
+    { x: -9.2, z: -13.4, yaw: 0.32 }, { x: -7.4, z: -13.9, yaw: 0.1 + Math.PI }, { x: -5.6, z: -14.0, yaw: -0.03 },
+    { x: 8.2, z: -13.4, yaw: -0.36 }, { x: 10.0, z: -12.6, yaw: -0.5 + Math.PI },
+  ], { cast: false }));
+  // two pallets of cement bags (laid flat, crossed each layer)
+  const bags = [], wood = photoMat(maps.planks, { repeat: [1, 0.3], extra: { metalness: 0 } });
+  const pallet = (x, z, yaw) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw;
+    for (let k = 0; k < 6; k++) g.add(mesh(new THREE.BoxGeometry(1.2, 0.022, 0.12), wood, [0, 0.133, -0.4 + k * 0.16]));
+    for (const dx of [-0.54, 0, 0.54]) { g.add(mesh(new THREE.BoxGeometry(0.1, 0.1, 0.92), wood, [dx, 0.072, 0])); g.add(mesh(new THREE.BoxGeometry(0.1, 0.022, 0.92), wood, [dx, 0.011, 0])); }
+    group.add(g);
+  };
+  const r = rng(61);
+  for (const [px, pz, yaw, layers] of [[-3.1, -14.6, 0.2, 4], [3.0, -14.9, -0.25, 3]]) {
+    pallet(px, pz, yaw);
+    for (let k = 0; k < layers; k++) for (const s of [-0.3, 0.3]) {
+      const turn = yaw + (k % 2 ? 0 : 0) + (r() - 0.5) * 0.12;
+      bags.push({ x: px + Math.cos(yaw) * s * 1.02, z: pz - Math.sin(yaw) * s * 1.02, y: 0.145 + k * 0.165, yaw: turn, s: [1.16, 1, 1.16] });
+    }
+  }
+  group.add(copies(models.cement, bags, { cast: false }));
+  // oil drums, one on its side
+  group.add(copies(models.barrelBlue, [
+    { x: -11.2, z: -12.6, yaw: 0.4 }, { x: -10.6, z: -12.9, yaw: 2.2 }, { x: -10.9, z: -12.2, yaw: 4.0 },
+    { x: -5.0, y: 0.31, z: -12.9, yaw: 0.5, roll: Math.PI / 2 },
+  ], { cast: false }));
+  // cones: a moulded base, a tapering body with two grey bands, scuffed
+  const scuffed = (base, marks) => canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const q = rng(7);
+    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(${marks},${0.04 + q() * 0.16})`; g.fillRect(q() * w, q() * h, 1 + q() * 14, 1 + q() * 2); }
+  });
+  const orange = std({ map: scuffed('#D9541C', '60,40,30'), roughness: 0.55 }), band = std({ map: scuffed('#C9CBC8', '70,60,50'), roughness: 0.35 }), black = std({ map: scuffed('#26262A', '150,140,130'), roughness: 0.8 });
+  const frustum = (r0, r1, h) => new THREE.CylinderGeometry(r1, r0, h, 20, 1, true);
+  const at = h => 0.155 - 0.125 * h / 0.7;   // the cone's radius at height h
+  const cones = [[-4.2, -13.5], [-1.6, -15.2], [1.2, -15.6], [4.6, -13.9], [6.9, -13.3], [-8.2, -12.6]].map(([x, z]) => ({ x, z, yaw: x }));
+  const parts = [[new THREE.BoxGeometry(0.4, 0.035, 0.4).translate(0, 0.0175, 0), black], [new THREE.CylinderGeometry(0.16, 0.185, 0.03, 20).translate(0, 0.05, 0), orange],
+    ...[[0.05, 0.26, orange], [0.26, 0.38, band], [0.38, 0.47, orange], [0.47, 0.56, band], [0.56, 0.72, orange]].map(([h0, h1, m]) => [frustum(at(h0), at(h1), h1 - h0).translate(0, (h0 + h1) / 2, 0), m])];
+  for (const [geo, mat] of parts) group.add(copies({ geo, mat }, cones, { cast: false }));
+  // the shade they stand in (the sun's shadows cover only what's in play)
+  group.add(contacts([
+    ...[[-9.2, -13.4, 0.32], [-7.4, -13.9, 0.1], [-5.6, -14.0, -0.03], [8.2, -13.4, -0.36], [10.0, -12.6, -0.5]].map(([x, z, yaw]) => ({ x: x - 0.1, z: z - 0.1, w: 2.1, d: 1.2, yaw })),
+    ...[[-3.1, -14.6, 0.2], [3.0, -14.9, -0.25]].map(([x, z, yaw]) => ({ x, z, w: 1.8, d: 1.6, yaw })),
+    { x: -10.9, z: -12.6, w: 2.2, d: 1.8 }, { x: -5.0, z: -12.9, w: 1.4, d: 1.0, yaw: 0.5 }, ...cones.map(c => ({ x: c.x - 0.05, z: c.z - 0.03, w: 0.7, d: 0.6 })),
+  ]));
+}
+
+/* ---------- the park in photos (Topple Lab 0.2, Q139) ---------- */
+
+// The park's photos (data/topple/park/; sources: its CREDITS.md):
+// the park's sky, a 360° photo of a park (Poly Haven's je_gray_park), and
+// its lawn (ambientCG's Grass005: colour, normal, roughness).
+export const PARK_DIR = 'data/topple/park/';
+export const PARK = {
+  sky: 'sky_je_gray_park.jpg', lawn: 'grass005', lawnSize: 1.5, R: 34,
+  // the photo's own field as the ground (2026-11-21): the photo laid flat as
+  // if taken camH m over the ground, out to groundR m; its sun where the photo
+  // shows it (its middle at 0.600 across, 0.403 down: 36° round from +x
+  // towards +z, 17.5° up)
+  camH: 1.7, groundR: 120, sunAt: [0.600, 0.403],
+};
+// The 360° photo as the ground and sky (as three.js's GroundedSkybox add-on
+// does): a sphere around the photo's camera, camH m over the ground, its
+// lower half pressed flat onto the ground (y = 0) out to R m. Each point
+// takes the photo's colour in its direction from the sphere's middle, so the
+// ground is the photo's own field wherever the game's camera is. Drawn
+// first, behind everything (no depth written); placed under the camera by
+// place(x, z).
+export function photoGround(tex, h = PARK.camH, R = PARK.groundR) {
+  // (few triangles: groundRings; until 2026-11-22 a sphere of 37,000)
+  const rings = groundRings(h, R), n = 96, pts = [], idx = [];
+  for (const el of rings) for (let k = 0; k <= n; k++) {
+    const az = k / n * 2 * Math.PI;
+    pts.push(...groundPoint([Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], h, R));
+  }
+  for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < n; k++) { const a = j * (n + 1) + k, b = a + n + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex } },
+    vertexShader: `varying vec3 vDir;
+      void main() { vDir = mat3(modelMatrix) * position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        vec2 uv = vec2(atan(d.z, d.x) * 0.1591549 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5);
+        gl_FragColor = texture2D(map, uv);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.DoubleSide, depthWrite: false,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = -2; m.frustumCulled = false;
+  m.userData.place = (x, z) => m.position.set(x, h, z);
+  return m;
+}
+
+// The lab's bush looks, to compare (2026-11-21; topple.park({ bush: 'A' })):
+// leafy()'s options in topple-scene.js (size, ragged, inner, core, coreEnv,
+// bright, contact), the tints, and matt (the leaf without its shine).
+// '0.3': as lab 0.3 (none of them).
+export const BUSH_LOOKS = {
+  // the gaps show shaded leaves, not a ball; a rougher outline; yellower and
+  // lighter, matt; a shade on the ground under it
+  A: { inner: true, ragged: 0.5, coreEnv: 0, matt: true, bright: 1.2, contact: 0.45, tints: ['#FFF4C4', '#EEF0B8', '#FFFCD8'] },
+  // A with leaves 0.6 times as big (2.8 times as many)
+  B: { inner: true, ragged: 0.5, coreEnv: 0, matt: true, bright: 1.2, contact: 0.45, tints: ['#FFF4C4', '#EEF0B8', '#FFFCD8'], size: 0.6 },
+  // B lighter, lit from above, lumpy, its middle darker
+  C: { inner: true, ragged: 0.6, coreEnv: 0, core: '#18240F', matt: true, bright: 1.45, topLight: 0.35, lumps: 0.2, contact: 0.45, tints: ['#FFF4C4', '#EEF0B8', '#FFFCD8'], size: 0.6 },
+};
+
+// Level 4's scrub (the lab, 2026-11-22): the park bush's look, drier: smaller
+// leaves in grey-greens and straw, a rough outline, a brown shade inside.
+const SCRUB = { inner: true, ragged: 0.9, coreEnv: 0, core: '#2E3020', bright: 1.3, topLight: 0.35, lumps: 0.3, contact: 0.5, density: 1.6, size: 0.5, tints: ['#D9D2AE', '#B9BC98', '#CFC08C'] };
+let scrubGeo = null, scrubM = null;
+const scrubLeaf = () => scrubGeo ??= new THREE.PlaneGeometry(0.34, 1);
+// (the park's leaf, its green mostly taken out: a dry desert bush's)
+const scrubMat = t => scrubM ??= new THREE.MeshStandardMaterial({
+  map: canvasTex(t.image.width, t.image.height, (g, w, h) => { g.clearRect(0, 0, w, h); g.filter = 'saturate(0.28) sepia(0.18) brightness(1.6)'; g.drawImage(t.image, 0, 0); }),
+  alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.5,
+});
+// Bare twigs out of a bush, a little past its leaves.
+const twigGeo = new THREE.CylinderGeometry(0.25, 1, 1, 4, 1, true).translate(0, 0.5, 0), twigMat = std({ color: '#7A6A50', roughness: 1 });
+function twigs(balls) {
+  const r = rng(1 + Math.round(Math.abs(balls[0].at[0] * 5000))), n = 34 * balls.length, im = new THREE.InstancedMesh(twigGeo, twigMat, n), o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const b = balls[i % balls.length];
+    d.set(r() * 2 - 1, r() * 1.1 + 0.05, r() * 2 - 1).normalize();
+    o.position.set(b.at[0] + d.x * b.r * 0.2, Math.max(0.01, b.at[1] + d.y * b.r * 0.2), b.at[2] + d.z * b.r * 0.2);
+    o.quaternion.setFromUnitVectors(up, d); o.scale.set(0.006, b.r * (0.75 + 0.5 * r()), 0.006); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+  }
+  im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere();
+  return im;
+}
+
+// What hides things under the ground (a rock half buried): the photo's ground
+// is drawn behind everything, so a plane 2 cm down fills the depth only.
+function buried() {
+  const m = mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ colorWrite: false }), [0, -0.02, -10], { cast: false, receive: false });
+  m.rotation.x = -Math.PI / 2; m.renderOrder = -1.5;
+  return m;
+}
+
+// The park's photos for topple-scene.js: { group (the ground: the photo's own
+// field (photoGround) with the shadows over it; or lab 0.2's lawn, a photo lawn
+// fading into the photo's field, with faint mowing stripes), background,
+// environment, fog, horizon, mode (which ground and sun), place (under the
+// camera), sun (null: the park's own), files, ms }. Rejects if a photo doesn't load (the park is drawn
+// as before then).
+export async function parkPhotos(renderer) {
+  const t0 = performance.now();
+  const [skyTex, col, nor, rough, leaf] = await Promise.all([PARK.sky, `${PARK.lawn}_col.jpg`, `${PARK.lawn}_nor.jpg`, `${PARK.lawn}_rough.jpg`, 'leaf.png'].map(f => loadTex(f, PARK_DIR)));
+  const bark = await loadSurface('bark');   // the main site's (level 3's pine), one folder up
+  // the scene's tree and bushes keep their shapes (the physics' balls), in
+  // real leaves (one leaf from Poly Haven's island_tree_01, its sheet's black
+  // made see-through) and real bark (knotted_pine_bark)
+  leaf.colorSpace = THREE.SRGBColorSpace; leaf.anisotropy = 4;
+  const leafMat = new THREE.MeshStandardMaterial({ map: leaf, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 });
+  const leafGeo = new THREE.PlaneGeometry(0.5, 1);
+  // the leaves' tints over the photo (light: the photo has its own green), the bush's a little yellower
+  const leaves = { geo: leafGeo, mat: leafMat, density: 1.8, tree: ['#F2F6EA', '#E2EAD6', '#FFFFFF'], bush: ['#F4F4E2', '#E6ECD2', '#FFFFF4'] };
+  // the same leaf without its shine (the bush looks' `matt`)
+  const leafMatt = new THREE.MeshStandardMaterial({ map: leaf, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.6 });
+  const barkMat = photoMat(bark, { repeat: [0.5, 1.5], extra: { metalness: 0 } });
+  const bg = skyTex.clone();
+  bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace; bg.needsUpdate = true;
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(bg).texture; pm.dispose();
+  const horizon = horizonColour(skyTex.image);
+  const group = new THREE.Group();
+  const { R, lawnSize } = PARK, n = 2 * R / lawnSize;
+  const lawn = mesh(new THREE.CircleGeometry(R, 64), photoMat({ col, nor, rough }, { repeat: [n, n], extra: { alphaMap: fadeTex(), transparent: true, metalness: 0 } }), [0, 0, -6], { cast: false });
+  lawn.rotation.x = -Math.PI / 2; lawn.renderOrder = -1; group.add(lawn);
+  // the mowing stripes: light and dark bands across, 1 m each, laid over the lawn
+  const stripes = canvasTex(4, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,230,.05)'; g.fillRect(0, 0, w, h / 2); g.fillStyle = 'rgba(0,30,0,.04)'; g.fillRect(0, h / 2, w, h / 2); }, [1, R]);
+  const sm = mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshStandardMaterial({ map: stripes, alphaMap: fadeTex(), transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false }), [0, 0.002, -6], { cast: false });
+  sm.rotation.x = -Math.PI / 2; group.add(sm);
+  // the photo's own field as the ground (2026-11-21), and over it a see-through
+  // layer that shows only the shadows
+  const gtex = skyTex.clone(); gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = renderer.capabilities.getMaxAnisotropy(); gtex.needsUpdate = true;
+  const ground = photoGround(gtex);
+  const shade = mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.38, depthWrite: false }), [0, 0.003, -10], { cast: false });
+  shade.rotation.x = -Math.PI / 2;
+  group.add(ground, shade);
+  // which ground: 'photo' (the photo's field) or 'lawn' (lab 0.2's), and
+  // which sun: 'photo' (where the photo's is) or 'game' (the park's own);
+  // the scene's next build takes it up (the photo's sun: long shadows, 17.5° up;
+  // the park's own: short, the ball's shadow under it)
+  const mode = { ground: 'photo', sun: 'game', bush: 'C' };
+  const setMode = (o = {}) => {
+    Object.assign(mode, o);
+    const photo = mode.ground === 'photo';
+    ground.visible = shade.visible = photo; lawn.visible = sm.visible = !photo;
+    return { ...mode };
+  };
+  setMode();
+  return {
+    group, background: bg, environment: env, fog: new THREE.Fog(horizon, 60, 250), horizon,
+    mode: setMode, place: (x, z) => ground.userData.place(x, z),
+    // the bush's look (BUSH_LOOKS), null: 0.3's (the tree's leaves)
+    get bushLeaves() { const b = BUSH_LOOKS[mode.bush]; return b ? { ...leaves, ...b, mat: b.matt ? leafMatt : leafMat } : null; },
+    get sun() { return mode.sun === 'photo' ? photoDir(...PARK.sunAt).map(v => v * 5.3) : null; },   // (5.3: the park's own sun's distance)
+    leaves, barkMat,
+    files: 8, ms: Math.round(performance.now() - t0),
+  };
 }
 
 // The photo's horizon colour (for the haze): a band across its middle, averaged.
@@ -426,56 +742,6 @@ function horizonColour(img) {
 
 /* ---------- the night (Star Light) ---------- */
 
-// Level 3's photo at night, as a canvas (2048 x 1024, equirectangular): the
-// sky found column by column (blue: its blue well over its red; the snowy
-// peaks, the forest and the clouds' white aren't), from 0.3 of the way
-// down (above that it's all sky: the sun is there) to the horizon; above
-// that skyline a night sky with stars, below it the land in moonlight
-// (its brightness, in blues). { tex, ms, skyline: the rows (0-1), a sample }.
-export function nightSky(img, W = 2048, H = 1024) {
-  const t0 = performance.now();
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0, W, H);
-  const im = g.getImageData(0, 0, W, H), d = im.data;
-  const sky = i => d[i + 2] - d[i] > 22 && d[i + 2] > 110;
-  const top = Math.round(0.3 * H), low = Math.round(0.52 * H), line = new Int32Array(W);
-  for (let x = 0; x < W; x++) {
-    let y = top, run = 0;
-    for (; y < low; y++) { if (sky((y * W + x) * 4)) run = 0; else if (++run >= 4) { y -= 3; break; } }
-    line[x] = Math.min(y, low);
-  }
-  // a stray column (a gap between trees) evened out by its neighbours
-  const sm = Int32Array.from(line, (v, x) => { const a = [-2, -1, 0, 1, 2].map(k => line[(x + k + W) % W]).sort((p, q) => p - q); return a[2]; });
-  const r = rng(77);
-  for (let x = 0; x < W; x++) {
-    const s = sm[x];
-    for (let y = 0; y < H; y++) {
-      const i = (y * W + x) * 4;
-      if (y < s) {
-        // the sky: deep blue overhead, a little lighter low down
-        const k = y / s, f = k * k;
-        d[i] = 5 + 14 * f; d[i + 1] = 9 + 24 * f; d[i + 2] = 26 + 46 * f;
-      } else {
-        // the land, moonlit (feathered over 2 rows into the sky's colour)
-        const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], k = Math.min(1, (y - s + 1) / 3);
-        d[i] = d[i] * (1 - k) * 0.1 + k * l * 0.3; d[i + 1] = d[i + 1] * (1 - k) * 0.1 + k * l * 0.36; d[i + 2] = d[i + 2] * (1 - k) * 0.2 + k * l * 0.52;
-      }
-    }
-  }
-  g.putImageData(im, 0, 0);
-  // stars, over the sky only; fewer high up (rows there are squeezed on the sphere)
-  for (let n = 0; n < 2600; n++) {
-    const x = r() * W, y = Math.pow(r(), 0.7) * H * 0.5;
-    if (y > sm[Math.floor(x)] - 3 || r() > Math.sin(Math.PI * y / H) * 1.1) continue;
-    const b = r(), s = b > 0.97 ? 1.6 : b > 0.85 ? 1.1 : 0.7;
-    g.fillStyle = `rgba(${b > 0.9 ? '255,240,220' : b < 0.15 ? '200,215,255' : '255,255,255'},${0.35 + 0.65 * r()})`;
-    g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  return { tex, ms: Math.round(performance.now() - t0), rows: sm, H, skyline: [0, 0.25, 0.5, 0.75].map(f => Math.round(1000 * sm[Math.floor(f * W)] / H) / 1000) };
-}
-
 // A soft round glow, added onto what glows (a block, the ball): a sprite
 // `size` m across, its colour, see-through `a` at its middle; light added.
 const haloTex = (() => { let t = null; return () => t ??= canvasTex(128, 128, (g, w, h) => {
@@ -488,6 +754,12 @@ function halo(colour, size, a) {
   s.scale.set(size, size, 1); s.renderOrder = 2;
   return s;
 }
+// A pool of light on the ground: bright in its middle, fading out.
+const poolTex = (() => { let t = null; return () => t ??= canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.5)'); gr.addColorStop(0.65, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}); })();
 // Glowing blocks: a material a colour (made once each), lit from inside: the
 // colour glowing, brighter at the edges (frosted), a little see-through.
 function glowMats() {
@@ -510,7 +782,7 @@ function glowMats() {
 // The moon and a cloud that drifts across past it (src/core/topple-sky.js).
 // Both are behind the photo's land: a sphere 150 m round the camera writes
 // depth (no colour) wherever the photo is land (its skyline, from
-// nightSky()), and the moon and cloud are drawn beyond it, so the
+// its file), and the moon and cloud are drawn beyond it, so the
 // mountains hide them as they would (developer, 2026-11-12: they showed
 // "between the mountains in the back and the trees"). The moon goes where
 // the view shows the most sky (moonSpot), worked out again whenever the
@@ -523,11 +795,14 @@ function sky(group, camera, night, covers) {
   for (let x = 0; x < W; x++) line[x] = night.rows[x] / night.H;
   const lineTex = new THREE.DataTexture(line, W, 1, THREE.RedFormat, THREE.FloatType);
   lineTex.wrapS = THREE.RepeatWrapping; lineTex.magFilter = lineTex.minFilter = THREE.NearestFilter; lineTex.needsUpdate = true;
+  const matte = night.matte ? night.matte.clone() : null;
+  if (matte) { matte.wrapS = THREE.RepeatWrapping; matte.colorSpace = THREE.NoColorSpace; matte.generateMipmaps = false; matte.minFilter = THREE.LinearFilter; matte.needsUpdate = true; }
   const mask = new THREE.Mesh(new THREE.SphereGeometry(MASK_R, 48, 24), new THREE.ShaderMaterial({
-    uniforms: { line: { value: lineTex } },
+    // (between the skyline's highest and lowest rows, a picture of what is sky, twig by twig)
+    uniforms: { line: { value: lineTex }, matte: { value: matte }, top: { value: night.top ?? 1 }, low: { value: night.low ?? 1 } },
     vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     // as three.js maps the background (equirectUv): land where the row is below the skyline
-    fragmentShader: 'uniform sampler2D line; varying vec3 vW; void main() { vec3 d = normalize(vW - cameraPosition); float u = atan(d.z, d.x) * 0.1591549 + 0.5; float v = asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5; if (1.0 - v < texture2D(line, vec2(u, 0.5)).r) discard; gl_FragColor = vec4(0.0); }',
+    fragmentShader: 'uniform sampler2D line, matte; uniform float top, low; varying vec3 vW; void main() { vec3 d = normalize(vW - cameraPosition); float u = atan(d.z, d.x) * 0.1591549 + 0.5; float v = asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5; float r = 1.0 - v; if (low < 1.0) { if (r < top) discard; if (r < low && texture2D(matte, vec2(u, 1.0 - (r - top) / (low - top))).r > 0.5) discard; } else if (r < texture2D(line, vec2(u, 0.5)).r) discard; gl_FragColor = vec4(0.0); }',
     side: THREE.BackSide, colorWrite: false, depthWrite: true,
   }));
   mask.frustumCulled = false; mask.renderOrder = -1; group.add(mask);
@@ -539,7 +814,12 @@ function sky(group, camera, night, covers) {
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#FFF6DE'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.2, 0, Math.PI * 2); g.fill();
     const r = rng(9);
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(190,180,160,${0.25 + 0.25 * r()})`; const a = r() * 6.3, q = r() * w * 0.14; g.beginPath(); g.arc(w / 2 + Math.cos(a) * q, h / 2 + Math.sin(a) * q, 4 + r() * 12, 0, Math.PI * 2); g.fill(); }
+    // (the real moon's near side, NASA's map of it, a little warm)
+    if (night.moon) {
+      g.save(); g.beginPath(); g.arc(w / 2, h / 2, w * 0.2, 0, Math.PI * 2); g.clip();
+      g.drawImage(night.moon.image, w * 0.3, h * 0.3, w * 0.4, h * 0.4);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#FFF3DA'; g.fillRect(0, 0, w, h); g.restore();
+    } else for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(190,180,160,${0.25 + 0.25 * r()})`; const a = r() * 6.3, q = r() * w * 0.14; g.beginPath(); g.arc(w / 2 + Math.cos(a) * q, h / 2 + Math.sin(a) * q, 4 + r() * 12, 0, Math.PI * 2); g.fill(); }
   });
   const sprite = (tex, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, fog: false })); group.add(s); return s; };
   const moon = sprite(moonTex, 1), cloud = sprite(cloudTex(), 1);
@@ -687,11 +967,17 @@ function owl(group, bark, sound) {
 
 // Ice: pale, see-through a little, glossy (the snowy sky in it), frosted at
 // the edges, a few cracks inside.
-function iceMat() {
+function iceMat(maps = null) {
+  // (`maps` a photo of cracked ice, [colour, normal])
   const map = canvasTex(256, 256, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#DDF3FF'); gr.addColorStop(0.5, '#BFE6FA'); gr.addColorStop(1, '#D4EEFB');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const r = rng(41);
+    if (maps) {
+      // the photo's cracks and cloudy facets over it, lit up and blue as clear ice
+      g.save(); g.globalAlpha = 0.3; g.globalCompositeOperation = 'multiply'; g.filter = 'brightness(1.7) contrast(0.8)'; g.drawImage(maps[0].image, 40, 120, 240, 240, 0, 0, w, h); g.restore();
+      g.save(); g.globalAlpha = 0.45; g.globalCompositeOperation = 'screen'; g.filter = 'contrast(1.9) brightness(0.62)'; g.drawImage(maps[0].image, 40, 120, 240, 240, 0, 0, w, h); g.restore();
+    }
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2;
     for (let i = 0; i < 7; i++) { g.beginPath(); let x = r() * w, y = r() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 70; y += (r() - 0.5) * 70; g.lineTo(x, y); } g.stroke(); }
     g.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 260; i++) g.fillRect(r() * w, r() * h, 2, 2);
@@ -700,7 +986,19 @@ function iceMat() {
     g.save(); g.rotate(-Math.PI / 2); g.translate(-h, 0); g.fillRect(0, 0, h, 22); g.restore();
     g.save(); g.translate(w, 0); g.rotate(Math.PI / 2); g.fillRect(0, 0, h, 22); g.restore();
   });
-  return new THREE.MeshStandardMaterial({ map, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0.05, envMapIntensity: 1.6 });
+  return new THREE.MeshStandardMaterial({ map, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0.05, envMapIntensity: 1.6, ...(maps ? { normalMap: variant(maps[1]), normalScale: new THREE.Vector2(0.5, 0.5), opacity: 0.88 } : {}) });
+}
+// Packed snow: a ball r across its middle, its surface patted into shallow lumps.
+function packed(r, seed) {
+  const geo = new THREE.SphereGeometry(r, 32, 22), p = geo.attributes.position, q = rng(seed);
+  const w = Array.from({ length: 7 }, () => [q() * 2 - 1, q() * 2 - 1, q() * 2 - 1, 3 + q() * 5, q() * 6.3]);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r;
+    const k = 1 + 0.012 * w.reduce((t, [a, b, c, f, ph]) => t + Math.sin(f * (a * x + b * y + c * z) + ph), 0);
+    p.setXYZ(i, x * r * k, y * r * k, z * r * k);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 // A barrel: its staves and hoops round the side, its lid in plain boards.
 function barrelMats(barrel, timber) {

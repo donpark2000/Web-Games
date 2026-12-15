@@ -965,7 +965,7 @@ export function recordStars(g, level, scene, stars) {
 // done, every one (a scene won before stars were kept has none yet).
 export function playableScene(g, n, scene) {
   if (!isOpen(g, n) || !Number.isInteger(scene) || scene < 1 || scene > SCENES) return false;
-  return g.done.includes(n) || starsOf(g, n)[scene - 1] > 0 || scene <= furthestScene(g, n);
+  return g.allOpen === true || g.done.includes(n) || starsOf(g, n)[scene - 1] > 0 || scene <= furthestScene(g, n);
 }
 // The furthest scene of level n you can start (Q117, developer, 2026-11-16:
 // the map shows what can be reached, and playing an old scene again doesn't
@@ -1062,7 +1062,19 @@ export function readGame(g) {
   const out = { seed: g.seed, level: g.level, scene: g.scene, hearts: g.hearts, jewels: g.jewels, reached, done, places, rounds, mode };
   const stars = readStars(g.stars);
   if (stars) out.stars = stars;
+  if (g.allOpen === true) openAll(out);   // a test game stays one (only `true`: nothing else opens it)
   return out;
+}
+// The testing back door (developer, 2026-12-15: "some sort of back door to
+// open up the map ... I want it to work for the PWA apps as well"; DESIGN.md
+// "Topple!"): a test game, every level and every scene open, to check a
+// change on any level without playing up to it. The page keeps it apart from
+// the real game (its own name on the device), so a child's game is never
+// touched. Returns g.
+export function openAll(g) {
+  g.reached = MAX_LEVEL;
+  g.allOpen = true;
+  return g;
 }
 // Level n's place: { scene, hearts, jewels }.
 export const placeOf = (g, n) => (n === g.level ? { scene: g.scene, hearts: g.hearts, jewels: g.jewels } : { ...(g.places[n] ?? freshPlace()) });

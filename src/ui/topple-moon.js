@@ -1,7 +1,8 @@
 // The moon base drawn (DESIGN.md "Topple!", The moon; journal Q119, mockups
 // v1-v6): three.js on its own canvas over the park's. The ground, the stars
 // and the Earth (in a slightly different place and turn each scene, turning
-// slowly: developer, 2026-11-17), the odd shooting star, the base behind
+// slowly: developer, 2026-11-17), a shooting star in two scenes a level (the
+// scene's `star`: src/core/topple-moon.js moonStar, Q143), the base behind
 // (each level its own extras), the lander with its shadow and the line under
 // its path, the ring where a drop would land and the block it would hit lit
 // (Normal), the blocks and balls where src/core/topple-moon-world.js puts
@@ -10,6 +11,10 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { LANDER_Y, DROP_BELOW, MOON_BALL, Z_START, ZS, TURN_PAST, MOON_MATS, MOON_G, POP_S } from '../core/topple-moon.js';
 import { levelLook } from './topple-moon-looks.js';
+import { applyCuts } from './drawcuts.js';
+import { moonPhotos } from './topple-moon-photos.js';
+import { copyMaterial } from './topple-tri.js';
+import { copies, contacts, plainMetal } from './topple-models.js';
 
 const Z_NEAR_LINE = ZS.n + 0.3;   // the nearest structures' front
 
@@ -107,11 +112,12 @@ const earthTex = () => canvasTex(256, 128, (g, w, h) => {
 // a rocket, solar arrays, a rover driving to and fro (mockup v2), and each
 // level's own: more panels (Solar Farm), a crater's rim (Crater Rim), ore
 // heaps and a drill (Mining Site), the big rocket on its tower (Launch Pad).
-function moonBase(S, level) {
-  const white = new THREE.MeshStandardMaterial({ color: '#e4e7ec', roughness: 0.45, metalness: 0.1 });
-  const grey = new THREE.MeshStandardMaterial({ color: '#8f98a4', roughness: 0.55, metalness: 0.4 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.6, metalness: 0.3 });
-  const orange = new THREE.MeshStandardMaterial({ color: '#f08a24', roughness: 0.5 });
+// (ph, its photos (topple-moon-photos.js): in panelled, worn metal; null: as before)
+function moonBase(S, level, ph) {
+  const white = ph ? ph.plate('#e4e6ea') : new THREE.MeshStandardMaterial({ color: '#e4e7ec', roughness: 0.45, metalness: 0.1 });
+  const grey = ph ? ph.plate('#8f979f', { metalness: 0.5, roughness: 0.45 }) : new THREE.MeshStandardMaterial({ color: '#8f98a4', roughness: 0.55, metalness: 0.4 });
+  const dark = ph ? ph.plate('#454b55', { metalness: 0.4 }) : new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.6, metalness: 0.3 });
+  const orange = ph ? ph.plate('#d9741c', { metalness: 0.15 }) : new THREE.MeshStandardMaterial({ color: '#f08a24', roughness: 0.5 });
   const lit = new THREE.MeshBasicMaterial({ color: '#ffd27a' });
   const red = new THREE.MeshBasicMaterial({ color: '#ff3b30' });
   const rock = new THREE.MeshStandardMaterial({ color: '#7d7d80', roughness: 1, flatShading: true });
@@ -127,7 +133,7 @@ function moonBase(S, level) {
       add(new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), white, 0, 0, 0, g);
       for (const e of [0.35, 0.75]) for (let i = 0; i < 16; i++) {
         const a = i / 16 * Math.PI * 2, w = add(new THREE.BoxGeometry(r * 0.16, r * 0.09, 0.04), lit, Math.sin(a) * r * Math.cos(e), r * Math.sin(e), Math.cos(a) * r * Math.cos(e), g, false);
-        w.lookAt(g.position.x, r * Math.sin(e), g.position.z);
+        w.lookAt(g.position.x, ph ? 0 : r * Math.sin(e), g.position.z);   // (flat on the dome)
       }
       add(new THREE.BoxGeometry(r * 0.35, r * 0.45, r * 0.3), grey, 0, r * 0.22, r * 0.92, g);
       add(new THREE.BoxGeometry(r * 0.22, r * 0.34, 0.02), lit, 0, r * 0.2, r * 1.08, g, false);
@@ -170,7 +176,7 @@ function moonBase(S, level) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blink.push(add(new THREE.SphereGeometry(0.07, 8, 6), lit, -10.2 + Math.cos(a) * 1.6, 0.16, -13.2 + Math.sin(a) * 1.6, S, false)); }
   rocket(-10.2, -13.2, 1);
   // solar arrays
-  const solarM = new THREE.MeshStandardMaterial({ map: solarTex(), roughness: 0.3, metalness: 0.4 });
+  const solarM = ph ? ph.solar(4, 3) : new THREE.MeshStandardMaterial({ map: solarTex(), roughness: 0.3, metalness: 0.4 });
   const arrays = (x0, z0, nx, nz) => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + i * 1.5, z = z0 - j * 1.4; add(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 6), grey, x, 0.35, z); const p = add(new THREE.BoxGeometry(1.2, 0.04, 0.8), solarM, x, 0.72, z); p.rotation.x = 0.5; } };
   arrays(-4.6, -11.6, 4, 2);
   // a rover driving to and fro
@@ -182,7 +188,7 @@ function moonBase(S, level) {
   const rv = { x: -7, v: 0.55 };
   S = S0;
   // each level's own look (Q125: topple-moon-looks.js)
-  const look = levelLook(THREE, S, level, { canvasTex, rand, mats: { white, grey, dark, orange, lit, red }, drumTex, o2Tex, solarTex, oreTex, moonTex, crystalMat, lumpy, crystalGeo });
+  const look = levelLook(THREE, S, level, { ph, copies, contacts, canvasTex, rand, mats: { white, grey, dark, orange, lit, red }, drumTex, o2Tex, solarTex, oreTex, moonTex, crystalMat, lumpy, crystalGeo });
   return {
     update(t, dt) {
       for (const [o, s] of spin) o.rotation.y += s * dt;
@@ -198,7 +204,23 @@ function moonBase(S, level) {
 }
 
 // Each block material's look (the mockups' crates, panels and posts; ore carts, beams and tanks new).
-function blockMats() {
+function blockMats(ph) {
+  // (the same markings, worn, over panelled metal; photo cells; rock)
+  if (ph) {
+    return {
+      crate: ph.painted(crateTex(), { wear: { seed: 4 } }),
+      panel: ph.solar(3, 3),
+      post: ph.plate('#b9bfc7', { metalness: 0.4, size: 0.9 }),
+      beam: ph.plate('#c8922e', { metalness: 0.3, size: 0.9 }),
+      ore: ph.painted(oreTex(), { wear: { seed: 6, dust: 0.2 }, roughness: 0.9 }),
+      tank: ph.painted(tankTex(), { wear: { seed: 8 }, roughness: 0.35 }),
+      drum: ph.drumMat,
+      oxygen: ph.painted(o2Tex(), { wear: { seed: 9 }, roughness: 0.32 }),
+      glass: new THREE.MeshStandardMaterial({ map: glassTex(), transparent: true, roughness: 0.04, metalness: 0.4, emissive: '#2a6c9c', emissiveIntensity: 0.22, side: THREE.DoubleSide, envMap: ph.env, envMapIntensity: 1.5 }),
+      boulder: ph.rock('#A7A198', 0.7),
+      crystal: crystalMat(0),
+    };
+  }
   return {
     crate: new THREE.MeshStandardMaterial({ map: crateTex(), roughness: 0.6 }),
     panel: new THREE.MeshStandardMaterial({ map: solarTex(), roughness: 0.3, metalness: 0.3 }),
@@ -214,6 +236,36 @@ function blockMats() {
   };
 }
 
+// The lander's small parts: struts to its legs, foot pads, an engine bell under it, thrusters
+// round it, a ring and frame to its glass, an aerial (drawn only, as the rest of it).
+function landerParts(g, ph, metal) {
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const dark = ph.plate('#3A3F47', { metalness: 0.5 });
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    add(new THREE.CylinderGeometry(0.075, 0.09, 0.03, 14), metal, c * 0.62, -0.555, s * 0.62);
+    for (const k of [-1, 1]) { const A = new THREE.Vector3(c * 0.42 - s * 0.16 * k, -0.17, s * 0.42 + c * 0.16 * k), B = new THREE.Vector3(c * 0.56, -0.4, s * 0.56), v = B.clone().sub(A), m = add(new THREE.CylinderGeometry(0.012, 0.012, v.length(), 6), metal, 0, 0, 0); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); }
+    const b = i * Math.PI / 2;
+    const box = add(new THREE.BoxGeometry(0.12, 0.1, 0.12), dark, Math.cos(b) * 0.46, 0.06, Math.sin(b) * 0.46); box.rotation.y = -b;
+    const noz = add(new THREE.CylinderGeometry(0.018, 0.04, 0.07, 10), metal, Math.cos(b) * 0.53, -0.02, Math.sin(b) * 0.53); noz.rotation.z = Math.cos(b) * 0.5; noz.rotation.x = -Math.sin(b) * 0.5;
+  }
+  add(new THREE.TorusGeometry(0.3, 0.022, 8, 32), metal, 0, 0.185, 0).rotation.x = Math.PI / 2;
+  for (const a of [0, Math.PI / 3, 2 * Math.PI / 3]) { const t = add(new THREE.TorusGeometry(0.301, 0.009, 6, 24, Math.PI), metal, 0, 0.18, 0); t.rotation.y = a; }
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 5), metal, 0.1, 0.56, 0.02); add(new THREE.SphereGeometry(0.02, 8, 6), metal, 0.1, 0.72, 0.02);
+  add(new THREE.CylinderGeometry(0.505, 0.52, 0.03, 8), dark, 0, -0.18, 0); add(new THREE.CylinderGeometry(0.425, 0.425, 0.02, 8), dark, 0, 0.185, 0);
+}
+// A ledge's sides a little broken (in, never out: the physics' box), its top as it is.
+function raggedSides(geo) {
+  const p = geo.attributes.position, b = new THREE.Box3().setFromBufferAttribute(p), s = b.getSize(new THREE.Vector3());
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = Math.sin(x * 37.1 + y * 17.3 + z * 29.7) * 0.5 + 0.5, low = y < b.max.y - 1e-4 ? 1 : 0.35;
+    p.setX(i, x - Math.sign(x) * (Math.abs(x) > s.x / 2 - 1e-4 ? 0.05 * n * low : 0));
+    p.setZ(i, z - Math.sign(z) * (Math.abs(z) > s.z / 2 - 1e-4 ? 0.05 * n * low : 0));
+  }
+  geo.computeVertexNormals();
+}
+
 export function makeMoon3d(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -221,10 +273,27 @@ export function makeMoon3d(canvas) {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
   let S = null, base = null, level = 0, t = 0, aspect = 1;
   let blocks = [], balls = [], ledges = [], earth = null, lander = null, flame = null, shadow = null, track = null, ring = null, held = null;
-  const shooting = [];   // the odd shooting star: { line, t, life }
-  let nextStar = 6 + Math.random() * 10;
-  const mats = blockMats();
-  const ballMat = new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.75, roughness: 0.3 });
+  // The scene's shooting star (Q143): its plan (scene.star, or null), the time into the scene, and the
+  // streak while it crosses ({ mesh, a, b, t }); `done` once it has. onStar(info): told as it starts (the log).
+  let star = null, starT = 0, streak = null, starDone = false;
+  // (the photos, loaded as the moon is first drawn; `ready` once they have, or can't
+  // be: the moon is drawn plain then, and they're tried again the next time)
+  let ph = null, cuts = {}, sunLight = null;
+  let mats = blockMats(null);
+  let ballMat = new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.75, roughness: 0.3 });
+  const photos = () => moonPhotos(renderer).then(p => {
+    ph = p; mats = blockMats(p); ballMat = p.chrome(); level = 0;   // (drawn again, in the photos)
+    return { photos: p.files, models: 4, ms: p.ms };
+  }, e => ({ error: String(e.message ?? e) }));
+  const three = () => ({ renderer, scene: S, camera, sun: sunLight });
+  function cut() {
+    if (!S) return [];
+    const did = applyCuts(three(), cuts);
+    if (cuts.reflections === false) S.traverse(o => { for (const m of [o.material].flat()) if (m?.envMap) { m.envMap = null; m.needsUpdate = true; } });
+    if (cuts.surfaces === 'plain') plainMetal(S);
+    if (cuts.surfaces === 'plain') S.traverse(o => { for (const m of [o.material].flat()) { if (m && (m.tri || m.ground) && !m.defines?.TRI_PLAIN) { m.defines = { ...(m.defines ?? {}), TRI_PLAIN: '', GROUND_PLAIN: '' }; m.needsUpdate = true; } } });
+    return did;
+  }
   const ballGeo = new THREE.SphereGeometry(MOON_BALL.r, 24, 16);
   // The blocks left glowing after a pause (Q133, as the park's Q101 in topple-scene.js): each
   // block's own shape a little bigger over it, added light, shown only while it glows.
@@ -249,48 +318,70 @@ export function makeMoon3d(canvas) {
   // 'bare' (a tutorial, Q129: "bare bones scenes"): the ground and the sky, no base or rocks.
   function setLevel(n) {
     if (S && level === n) return;
-    if (S) S.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) if (!Object.values(mats).includes(m) && m !== ballMat && m !== glowMat) { m.map?.dispose(); m.dispose(); } });
+    if (S) S.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) if (!Object.values(mats).includes(m) && m !== ballMat && m !== glowMat) { if (!ph) m.map?.dispose(); m.dispose(); } });   // (the photos are shared)
     level = n;
     S = new THREE.Scene();
     S.background = new THREE.Color('#04050a');
-    const hemiLight = new THREE.HemisphereLight(0x9aa8c8, 0x222226, 0.45); S.add(hemiLight);
+    const hemiLight = new THREE.HemisphereLight(0x9aa8c8, ph ? 0x35332f : 0x222226, 0.45); S.add(hemiLight);
     const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(6, 9, 5); sun.target.position.set(0, 0, -5);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.5, far: 30 }); sun.shadow.bias = -0.0005;
-    S.add(sun, sun.target);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: moonTex(), roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.z = -20; ground.receiveShadow = true; S.add(ground);
+    S.add(sun, sun.target); sunLight = sun;
+    // (a photo of moon dust over craters, hills far off; not in Solar Farm's way, nor at Crater Rim, whose ground ends at its rim)
+    const ground = ph ? ph.ground(n === 8 ? { width: 80, depth: 30, z: 0 } : { width: 190, depth: 150, z: -45, from: n === 7 ? 46 : 22 }) : new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: moonTex(), roughness: 1 }));
+    if (ph) ground.material.ground = true;
+    else { ground.rotation.x = -Math.PI / 2; ground.position.z = -20; ground.receiveShadow = true; }
+    S.add(ground);
     const r = rand(21 + (n === 'bare' ? 0 : n)), rockMat = new THREE.MeshStandardMaterial({ color: '#7d7d80', roughness: 1, flatShading: true });
-    for (let i = 0; i < (n === 'bare' ? 0 : 22); i++) {
-      const x = (r() - 0.5) * 26, z = -2 - r() * 18; if (z > -8.5 && Math.abs(x) < 5.5) continue;
+    const strewn = [[], [], []];
+    for (let i = 0; i < (n === 'bare' ? 0 : ph ? 46 : 22); i++) {
+      const x = (r() - 0.5) * (ph ? 34 : 26), z = -2 - r() * (ph ? 24 : 18); if (z > -8.5 && Math.abs(x) < 5.5) continue;
+      if (ph) {   // (photographed moon rocks, most of them small)
+        const k = Math.floor(r() * 3), s = (0.12 + 0.75 * r() ** 4) / ph.models[['moonRockA', 'moonRockB', 'moonRockC'][k]].size[0];
+        if (n === 7 && z < -9) continue;   // (the panels stand there)
+        strewn[k].push({ x, z, y: -0.06 * s * 0.1, yaw: r() * 6.3, s: [s, s * (0.8 + 0.3 * r()), s], tilt: (r() - 0.5) * 0.4 });
+        continue;
+      }
       const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15 + r() * 0.45, 0), rockMat);
       rk.position.set(x, 0.05, z); rk.rotation.set(r() * 3, r() * 3, 0); rk.scale.y = 0.6; rk.castShadow = rk.receiveShadow = true; S.add(rk);
     }
+    if (ph) strewn.forEach((at, k) => {
+      if (!at.length) return;
+      const m = copies(ph.models[['moonRockA', 'moonRockB', 'moonRockC'][k]], at); S.add(m);
+    });
+    if (ph) {
+      // many faint stars, a few bright, some warm or blue
+      const pos = [], col = [];
+      for (let i = 0; i < 2600; i++) { const a = r() * Math.PI * 2, el = 0.01 + Math.asin(r()) * 0.98, R = 150, m = 0.16 + 0.84 * r() ** 7, w = r(); pos.push(Math.cos(a) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(a) * Math.cos(el) * R - 20); col.push(m * (w < 0.15 ? 1 : 0.92), m * 0.92, m * (w > 0.85 ? 1 : w < 0.15 ? 0.72 : 0.92)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      S.add(new THREE.Points(g, new THREE.PointsMaterial({ vertexColors: true, size: 1.7, sizeAttenuation: false, transparent: true, depthWrite: false })));
+    }
     const sp = [];
-    for (let i = 0; i < 900; i++) { const a = r() * Math.PI * 2, el = 0.05 + r() * 1.4, R = 90; sp.push(Math.cos(a) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(a) * Math.cos(el) * R - 20); }
+    for (let i = 0; i < (ph ? 0 : 900); i++) { const a = r() * Math.PI * 2, el = 0.05 + r() * 1.4, R = 90; sp.push(Math.cos(a) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(a) * Math.cos(el) * R - 20); }
     const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
     S.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false })));
-    earth = new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 16), new THREE.MeshBasicMaterial({ map: earthTex() }));
+    earth = ph ? ph.earth(2.4) : new THREE.Mesh(new THREE.SphereGeometry(2.4, 32, 16), new THREE.MeshBasicMaterial({ map: earthTex() }));
     earth.rotation.z = 0.41;   // its tilt
     S.add(earth);
-    base = n === 'bare' ? null : moonBase(S, n);
+    base = n === 'bare' ? null : moonBase(S, n, ph);
     const L = base?.look?.light;
     if (L) { sun.position.set(...L.sun); if (L.color) sun.color.set(L.color); if (L.intensity) sun.intensity = L.intensity; hemiLight.intensity = L.hemi ?? 0.45; }
-    if (base?.look?.ground) { ground.geometry.dispose(); ground.geometry = new THREE.PlaneGeometry(80, base.look.ground.depth); ground.position.z = base.look.ground.z; }
+    if (base?.look?.ground && !ph) { ground.geometry.dispose(); ground.geometry = new THREE.PlaneGeometry(80, base.look.ground.depth); ground.position.z = base.look.ground.z; }
     fx.length = 0;
     // the lander (mockup v1-v6)
     lander = new THREE.Group();
-    const foil = new THREE.MeshStandardMaterial({ color: '#d4a63a', metalness: 0.6, roughness: 0.35 });
+    const foil = ph ? ph.foil() : new THREE.MeshStandardMaterial({ color: '#d4a63a', metalness: 0.6, roughness: 0.35 });
     const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.36, 8), foil); hull.castShadow = true;
-    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#9fd8ff', metalness: 0.2, roughness: 0.1 }));
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), ph ? ph.glass() : new THREE.MeshStandardMaterial({ color: '#9fd8ff', metalness: 0.2, roughness: 0.1 }));
     cab.position.y = 0.18;
-    const legMat = new THREE.MeshStandardMaterial({ color: '#b8bec8', metalness: 0.5, roughness: 0.4 });
+    const legMat = ph ? ph.chrome('#B8BEC8', 0.35) : new THREE.MeshStandardMaterial({ color: '#b8bec8', metalness: 0.5, roughness: 0.4 });
+    if (ph) landerParts(lander, ph, legMat);
     for (let i = 0; i < 4; i++) {
       const a = i * Math.PI / 2 + Math.PI / 4, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5), legMat);
-      leg.position.set(Math.cos(a) * 0.5, -0.32, Math.sin(a) * 0.5); leg.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); lander.add(leg);
+      leg.position.set(Math.cos(a) * 0.5, -0.32, Math.sin(a) * 0.5); leg.rotation.set(Math.sin(a) * (ph ? -0.5 : 0.5), 0, Math.cos(a) * (ph ? 0.5 : -0.5)); lander.add(leg);   // (its feet outwards)
     }
-    flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 12), new THREE.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0.7 }));
-    flame.rotation.z = Math.PI / 2; flame.position.set(-0.62, 0, 0);
+    flame = ph ? ph.flame(0.34, 0.6) : new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 12), new THREE.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0.7 }));
+    flame.rotation.z = ph ? -Math.PI / 2 : Math.PI / 2; flame.position.set(ph ? -0.5 : -0.62, 0, 0);
     lander.add(hull, cab, flame);
     S.add(lander);
     shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
@@ -301,12 +392,15 @@ export function makeMoon3d(canvas) {
     ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.32, 32), new THREE.MeshBasicMaterial({ color: '#f08a24', side: THREE.DoubleSide, depthTest: false, transparent: true }));
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 5; ring.visible = false; S.add(ring);
     held = new THREE.Mesh(ballGeo, ballMat); held.castShadow = true; S.add(held);
-    blocks = []; balls = []; ledges = []; shooting.length = 0;
+    blocks = []; balls = []; ledges = []; streak = null;   // (its mesh went with the old scene)
     fitCamera();
+    cut();
   }
 
   // A scene's blocks and ledges, and the Earth where the scene puts it.
   function setScene(scene) {
+    endStreak();
+    star = scene.star ?? null; starT = 0; starDone = false;
     for (const m of [...blocks, ...ledges]) { S.remove(m); m.geometry.dispose(); if (m.material !== mats.crate) m.material.dispose?.(); }
     for (const b of balls) S.remove(b);
     balls = [];
@@ -315,12 +409,14 @@ export function makeMoon3d(canvas) {
     let blocksMade = 0;
     ledgeTex ??= moonTex();
     blocks = scene.blocks.map(b => {
-      const mat = (b.mat === 'crystal' ? crystalMat(b.i ?? blocksMade) : (mats[b.mat] ?? mats.crate)).clone();   // its own, so it can light up alone
+      const mat0 = (b.mat === 'crystal' ? crystalMat(b.i ?? blocksMade) : (mats[b.mat] ?? mats.crate));
+      const mat = copyMaterial(mat0);   // its own, so it can light up alone
+      if (ph && b.mat === 'crystal') Object.assign(mat, { emissiveIntensity: 0.28, roughness: 0.06, metalness: 0.15, opacity: 0.86, envMap: ph.env, envMapIntensity: 1.7 });   // (glassy, less of its own light)
       blocksMade++;
       const shape = MOON_MATS[b.mat]?.shape;
-      const geo = shape === 'cyl' ? new THREE.CylinderGeometry(b.w / 2, b.w / 2, b.h, 24)
+      const geo = ph && b.mat === 'drum' ? ph.drumGeo(b.w, b.h) : shape === 'cyl' ? new THREE.CylinderGeometry(b.w / 2, b.w / 2, b.h, 24)
         : shape === 'hex' ? crystalGeo(b.w / 2, b.h)
-          : shape === 'ball' ? lumpy(new THREE.IcosahedronGeometry(b.w / 2 * 1.04, 1), rand(7 + blocksMade))
+          : shape === 'ball' ? (ph ? ph.boulder(b.w / 2 * 1.02, rand(7 + blocksMade)) : lumpy(new THREE.IcosahedronGeometry(b.w / 2 * 1.04, 1), rand(7 + blocksMade)))
             : new THREE.BoxGeometry(b.w, b.h, b.d);
       const m = new THREE.Mesh(geo, mat);
       m.userData.em = [mat.emissive.getHex(), mat.emissiveIntensity];
@@ -330,10 +426,12 @@ export function makeMoon3d(canvas) {
       return m;
     });
     glowing = false;
-    const rockM = new THREE.MeshStandardMaterial({ map: ledgeTex, color: '#b8b4ac', roughness: 1, flatShading: true });   // (Q125: rock, not a plain box)
+    const rockM = ph ? ph.rock('#98948C', 1.1) : new THREE.MeshStandardMaterial({ map: ledgeTex, color: '#b8b4ac', roughness: 1, flatShading: true });   // (Q125: rock, not a plain box)
     ledges = (scene.ledges ?? []).map(l => { const m = new THREE.Mesh(new THREE.BoxGeometry(l.w, l.h, l.d, 3, 2, 3), rockM); m.position.set(l.x, l.h / 2, l.z); m.castShadow = m.receiveShadow = true; S.add(m); return m; });
+    if (ph) for (const l of ledges) raggedSides(l.geometry);
     span = scene.span ?? span;
     fitCamera();
+    cut();
     // the Earth: across the sky by az (0 left, 1 right), up by el, its turn
     const e = scene.earth ?? { az: 0.6, el: 0.7, spin: 0 };
     earth.position.set(-30 + e.az * 60, 10 + e.el * 12, -48);
@@ -453,26 +551,65 @@ export function makeMoon3d(canvas) {
     base?.update(t, dt);
     fxTick(dt);
     if (earth) earth.rotation.y += dt * 0.02;
-    nextStar -= dt;
-    if (nextStar <= 0 && S) {
-      nextStar = 8 + Math.random() * 14;   // "the odd shooting star (not too much)"
-      const a = (Math.random() - 0.5) * 1.2, x0 = -40 + Math.random() * 80, y0 = 30 + Math.random() * 25, len = 6 + Math.random() * 6;
-      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-len * Math.cos(a), len * Math.sin(Math.abs(a)) * 0.5 + len * 0.3, 0)]);
-      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }));
-      line.position.set(x0, y0, -70);
-      S.add(line);
-      shooting.push({ line, t: 0, life: 0.9, v: new THREE.Vector3(len * 1.6 * Math.cos(a), -len * 0.9, 0) });
-    }
-    for (let i = shooting.length - 1; i >= 0; i--) {
-      const s = shooting[i]; s.t += dt;
-      s.line.position.addScaledVector(s.v, dt);
-      s.line.material.opacity = Math.sin(Math.PI * Math.min(1, s.t / s.life)) * 0.9;
-      if (s.t >= s.life) { S.remove(s.line); s.line.geometry.dispose(); s.line.material.dispose(); shooting.splice(i, 1); }
-    }
+    starT += dt;
+    if (star && !streak && !starDone && S && starT >= star.at) startStreak();
+    if (streak) moveStreak(dt);
   }
 
-  return {
+  // The shooting star (Q143): a bright head and a tail fading to nothing, a thin wedge across the
+  // sky from star.from to star.to (where on the canvas), drawn STAR_D m from the camera: behind the
+  // base and the Earth, in front of the stars. Its head HEAD_PX wide on the screen.
+  const STAR_D = 100, HEAD_PX = 4;
+  function startStreak() {
+    const at = ([fx, fy]) => {
+      const v = new THREE.Vector3(fx * 2 - 1, 1 - fy * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+      return camera.position.clone().addScaledVector(v, STAR_D);
+    };
+    // in the other half of the sky if the Earth shows in its half (it would pass behind it): mirrored across
+    const ex = earth ? (earth.position.clone().project(camera).x + 1) / 2 : null;
+    const turned = ex !== null && (ex < 0.5) === ((star.from[0] + star.to[0]) / 2 < 0.5);
+    const [from, to] = turned ? [star.from, star.to].map(([x, y]) => [Math.round((1 - x) * 1000) / 1000, y]) : [star.from, star.to];
+    const a = at(from), b = at(to);
+    const h = renderer.domElement.clientHeight || renderer.domElement.height || 600;
+    const px = 2 * STAR_D * Math.tan(camera.fov * DEG / 2) / h;   // one pixel at STAR_D, in m
+    const across = new THREE.Vector3().subVectors(b, a).cross(camera.getWorldDirection(new THREE.Vector3())).normalize().multiplyScalar(HEAD_PX * px / 2);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+    // head (two corners) white and whole, the tail's point pale blue and gone
+    geo.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 0.75, 0.85, 1, 0], 4));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false; mesh.renderOrder = 1;
+    S.add(mesh);
+    streak = { mesh, a, b, across, t: 0 };
+    moveStreak(0);
+    api.onStar?.({ at: star.at, from, to, life: star.life, turned, earthX: ex === null ? null : Math.round(ex * 1000) / 1000, metres: Math.round(a.distanceTo(b)) });
+  }
+  // Along: the head goes from a to b over its life, slowing a little; the tail grows to 40% of the
+  // way behind it; it brightens in the first tenth and fades over the last third.
+  function moveStreak(dt) {
+    const s = streak; s.t += dt;
+    const u = Math.min(1, s.t / star.life);
+    const head = new THREE.Vector3().lerpVectors(s.a, s.b, 1 - (1 - u) ** 1.6);
+    const tail = new THREE.Vector3().lerpVectors(s.a, s.b, Math.max(0, (1 - (1 - u) ** 1.6) - 0.4 * Math.min(1, u * 2.5)));
+    const p = s.mesh.geometry.attributes.position;
+    p.setXYZ(0, head.x + s.across.x, head.y + s.across.y, head.z + s.across.z);
+    p.setXYZ(1, head.x - s.across.x, head.y - s.across.y, head.z - s.across.z);
+    p.setXYZ(2, tail.x, tail.y, tail.z);
+    p.needsUpdate = true;
+    s.mesh.material.opacity = Math.min(1, u * 10, (1 - u) * 3);
+    if (u >= 1) { endStreak(); starDone = true; }
+  }
+  function endStreak() {
+    if (!streak) return;
+    S?.remove(streak.mesh); streak.mesh.geometry.dispose(); streak.mesh.material.dispose();
+    streak = null;
+  }
+
+  const api = {
     get level() { return level; },
+    // the photos: resolves to what was loaded, or why not; the moon's drawing made lighter (src/ui/drawwatch.js)
+    photos() { return ph ? Promise.resolve(null) : photos(); },
+    setDrawing(c) { cuts = { ...c }; return cut(); },
     setLevel, setScene, sync, setLander, setAim, setGlow, tick,
     // what the glow is drawing now, for the log (Q109, Q133): the glowing meshes shown, and how bright
     glowState: () => ({ shown: blocks.filter(m => m.userData.glow.visible).length, of: blocks.length, opacity: Math.round(glowMat.opacity * 100) / 100 }),
@@ -480,9 +617,13 @@ export function makeMoon3d(canvas) {
     resize(w, h) { renderer.setSize(w, h, false); aspect = w / h; fitCamera(); return aspect; },
     // a point in the world to where it is on the canvas: [0-1 across, 0-1 down]
     project(p) { const v = new THREE.Vector3(...p).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; },
-    shootingStars: () => shooting.length,
+    // the shooting star now: 1 while it crosses, else 0; its plan for this scene (null: none) and how far into it
+    shootingStars: () => (streak ? 1 : 0),
+    starPlan: () => (star ? { ...star, t: Math.round(starT * 100) / 100, done: starDone } : null),
+    onStar: null,
     fxLive: () => fx.length,
     earthAt: () => earth && [earth.position.x, earth.position.y, earth.rotation.y].map(v => Math.round(v * 100) / 100),
     three: { renderer, camera, get scene() { return S; } },
   };
+  return api;
 }
