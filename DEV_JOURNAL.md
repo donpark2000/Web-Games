@@ -27475,3 +27475,40 @@ from `node tools/release.js notes`.
 - **Next:** what the trial finds; the moon's sounds (Q121).
 - **Open questions:** Q145 (the lab: uninstall), Q141, Q142, Q139, Q136, Q134, Q130, Q121. Q143
   and Q144 resolved (11.9: the stars look good; the back door works with a mouse and on the iPhone).
+
+## 2026-12-15: The standards skill's first full audit: proposals (nothing changed yet)
+
+Developer: "Do the standards skill's full audit (it's past 300 lines); begin with the rules that
+suit only web or UI projects." The audit section 8 asks for ("past 300 lines, review every rule
+against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 312 lines,
+`REGISTER.md` 118. Nothing in the skill is changed until the developer decides each proposal.
+- **Projects that load the skill:** Web-Games, GP-200 Patch Manager Web, GP-200 & GP-50 Patch
+  Manager (web apps), GP-200 Patch Manager (command line), IconFinder (Python, files only). So a
+  web/UI-only rule is dead weight in two of five.
+- **"Last helped" can't decide anything yet:** the column started today; 7 rows have a date, all
+  2026-12-15. No rule is proposed for removal on it; the next audit can use it.
+- **Web/UI-only (5 rules, 35 lines):** "Web apps sharing a host keep to their own names" (9),
+  "Check a screen after every way into it" (5), "Wait for a page's code, not its HTML" (6),
+  "A measurement must not depend on what it sets" (5), "Make a slow device the bar" (10). Their
+  topics show up only in this journal among the five projects' journals. The shared-host rule is
+  already in full in GP-200 & GP-50's CLAUDE.md, and the CLAUDE.md template has a slot for it.
+  **Proposed:** move them, with their evidence, to a `WEB-UI.md` beside `SKILL.md`, read only in
+  web or UI projects (one line in `SKILL.md`, and the template's start step 1 names it); the
+  register marks them "moved". The alternative, lines in each web project's CLAUDE.md, gives
+  copies that drift and loses the evidence.
+- **Web evidence, general rules (kept):** "Debug output can change what it measures", "Derived
+  files come from a tool", "Key a remembered result by everything it depends on", "Tie an effect
+  to the event it follows", "Don't trust a platform's status flag at startup".
+- **Command-line-flavoured, kept:** "Test the exit paths with logging on" (exit codes): any
+  program has success, error and crash paths.
+- **Other proposals:** (a) section 8's rules for changing the skill (check against existing
+  rules, experimental, the register, the audit, replace the whole file; about 25 lines) move to
+  `REGISTER.md`, read only when changing the skill; `SKILL.md` keeps "Log lessons", "Review the
+  list" and "Keep it short", plus one line pointing there. (b) "Suspect the check before the thing
+  checked" merges into "Classify a difference" (noise in the check is its first class). (c)
+  "Match the model and effort" (13 lines, the longest) trimmed to about 7. (d) "Trim it once an
+  area is stable" becomes a clause of "Build it in" ("trim the noisy parts"; the log itself
+  stays, as here). Together: about 312 to 250 lines.
+- **Seen:** this session loaded an older copy of the skill (no register, none of today's
+  clauses): the zip with eee3bc9 and 2ec2f7a isn't imported yet. One rebuilt zip after the audit
+  covers all of it.
