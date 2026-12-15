@@ -25,14 +25,14 @@ time, each tried before publishing:
   with a fading tail, its time varied; logged; a test that it's on the screen at the sizes above.
   **Developer: "Yes, next session".** To build in the lab (0.12). **2026-12-15, developer: "Not a
   continuous storm. Maybe just 1 or two per level"**, on the moon levels: **built in the site (11.9, not
-  published)**, two scenes a level (journal "Site 11.9: the lab moved in"). To try on the tablet.
+  published)**, two scenes a level (journal "Site 11.9: the lab moved in"); **published in 11.9**. To try on the tablet.
 
 - **Q144. Topple!: a back door to open the map for testing** (2026-12-15, developer: "It is very tedious
   to have to play through all the levels to validate a recent change on a certain level, so would like
   some sort of 'back door' to open up the map. Not just a URL - I want it to work for the PWA apps as
   well"). **Built (11.9, not published):** hold the title 3 s, Yes: a test game, every level and scene
-  open, kept apart from the real game. Checked in the browser with the mouse (pointer events); **not
-  yet on a touch screen** (a long press there may start a text selection or menu: the title has
+  open, kept apart from the real game; **published in 11.9**. Checked in the browser with pointer events sent to the page (not a
+  real mouse hold: the browser tools can't hold a click 3 s); **not yet with a real mouse or on a touch screen** (a long press there may start a text selection or menu: the title has
   user-select none, touch-callout none, the menu stopped). To try on the phone and tablet.
 
 - **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
@@ -27403,3 +27403,33 @@ choice, the lab's sw.js deleting every cache: each reported.
   stars (Q143); the installed lab showing "moved" (Q145), then uninstall it; the new look on Let's
   Play! (levels 2-5, the moon), as the lab's (Q141, Q142 carry over).
 - **Open questions:** Q143, Q144, Q145 (11.9: to try), Q141 and Q142, Q139, Q136, Q134, Q130, Q121.
+
+## 2026-12-15: Site 11.9 published and live
+
+Developer: "yes publish 11.9". `src/core/release.js` 11.9, `node tools/offline.js` (version
+c5090fe3aa1f, 280 files), RELEASES.md's notes, `node tools/release.js`: "Release 11.9 is ready".
+`npm test`: 819 of 819. `main` fast-forwarded to 1651491 and pushed; tag `v11.9`, the GitHub release
+from `node tools/release.js notes`.
+- **Live** (about 40 s after the push): github.io's `release.js` says 11.9, its `sw.js` version
+  c5090fe3aa1f; `data/topple/moon/earth.jpg`, `data/topple/models/Barrel_01.json`,
+  `src/core/topple-moon-star.js`, `topple-lab/goodbye.js` 200; the lab's old
+  `topple-lab/src/ui/topple.js` 404. In the browser pane: Topple! loads, version c5090fe3aa1f, the
+  back door's band in the page; `topple-lab/` shows "Topple Lab has moved".
+- **Console:** "An unknown error occurred when fetching the script" as the page registers `sw.js`.
+  Classified, not from this release: `sw.js` itself loads (200, JavaScript) and both service workers
+  parse (`node --check`), and even the lab's 13-line `sw.js` won't register here: the pane can't
+  register service workers on github.io, as recorded before (2026-11, "the service worker doesn't
+  register in the pane ... the same on the committed code").
+- The localhost server (Claude's, 8123) stopped; no other `tools/serve.js` running.
+
+**Status (start here next session)**
+- **Live: site 11.9** (the lab's look in Topple!, the back door, the moon's shooting stars). The
+  Topple Lab is retired: no lab releases any more. `block-game` = `main` plus this entry.
+- **To try (developer):** the back door with a mouse and on the phone and tablet (Q144); the moon's
+  stars (Q143); the installed lab on the tablet showing "moved", then uninstall it (Q145); the new
+  look on Let's Play! (levels 2-5, the moon; Q141, Q142 carry over).
+- **To ask:** the proposed skill lesson ("A temporary copy gets its end written down when it
+  starts") and the older one ("Check the reduced modes of a visual change"): add, watch or drop?
+  Purge `Web-Games-testing\2026-11-22_levels\` once the levels are judged?
+- **Next:** what the trial finds; the moon's sounds (Q121).
+- **Open questions:** Q143, Q144, Q145 (11.9: to try), Q141, Q142, Q139, Q136, Q134, Q130, Q121.
