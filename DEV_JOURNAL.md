@@ -10,40 +10,11 @@ Raised 2026-10-15 by the developer after the publish of de21c8c ("Maybe
 we tried to do too many different things at once"), to take one at a
 time, each tried before publishing:
 
-- **Q143. Topple!: the moon's shooting stars are almost never on the screen** (2026-11-22, developer:
-  "At one point I suggested a shooting star in the sky ... once and a while. Like maybe once per
-  scene for moon level and posssibly star light. If it is there I did not notice ... Is it
-  there?"). It's in the moon's code since 11.0 (site and lab alike: one every 8-22 s, 0.9 s, a thin
-  line), started 30-55 m up at z -70, **above what the view shows** (its top there is 22-24 m
-  sideways, 28-30 upright; never checked on the screen when built: the test only counts them).
-  **Measured** (scratch `star.js`, 4,000 stars by the game's own sums through its camera, level 6
-  and 8): any of it ever on the canvas in 0.6-1.3% (1280×800), 0.6-0.8% (780×340), 2.9-5.8%
-  (1024×768), 16-20% upright (800×1280, 393×760). So about one in 20-40 minutes sideways, one in
-  a minute and a half upright. **Star Light (level 5) has none** (Hardest's falling star there is a
-  thing in the way). **Proposed (lab):** about one a scene, on the moon and Star Light, placed by
-  the view (in the sky it shows, clear of the level's name and the hearts), a brighter streak
-  with a fading tail, its time varied; logged; a test that it's on the screen at the sizes above.
-  **Developer: "Yes, next session".** To build in the lab (0.12). **2026-12-15, developer: "Not a
-  continuous storm. Maybe just 1 or two per level"**, on the moon levels: **built in the site (11.9, not
-  published)**, two scenes a level (journal "Site 11.9: the lab moved in"); **published in 11.9**. To try on the tablet.
-
-- **Q144. Topple!: a back door to open the map for testing** (2026-12-15, developer: "It is very tedious
-  to have to play through all the levels to validate a recent change on a certain level, so would like
-  some sort of 'back door' to open up the map. Not just a URL - I want it to work for the PWA apps as
-  well"). **Built (11.9, not published):** hold the title 3 s, Yes: a test game, every level and scene
-  open, kept apart from the real game; **published in 11.9**. Checked in the browser with pointer events sent to the page (not a
-  real mouse hold: the browser tools can't hold a click 3 s); **not yet with a real mouse or on a touch screen**.
-  **2026-12-15, developer, 11.9 in a desktop browser with a mouse:** held on the title on the map,
-  "Nothing happened"; then on the setup screen's title: "It works fine". On the live map, the title is
-  what's under the pointer and a simulated mouse hold there opened the question at 3 s (logged "the
-  title held"), so why the map's didn't is not known (moved off the word? the press let go?). A filling
-  bar, pointer capture and a log of early let-gos were written, then set aside (developer: "Never
-  mind"). Still to try: phone and tablet (a long press there may start a text selection or menu: the title has
-  user-select none, touch-callout none, the menu stopped). To try on the phone and tablet.
-
 - **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
   new sw.js on its next open, clear its offline copies and saves, and show "Topple Lab has moved"
   (tested with a fake service worker only). To see on the tablet once 11.9 is live; then uninstall it.
+  2026-12-15, developer: "I like the 'tombstone' for Topple Lab" (the moved page seen). Left: the
+  uninstall on each device, the developer's.
 
 - **Q142. Topple Lab: the moon's first scene sluggish for a few seconds on the tablet** (2026-11-22,
   developer, lab 0.10, moon level 1: phone and tablet "look fine and play well"; the tablet
@@ -762,6 +733,45 @@ tints".)
 on 2026-10-08; see "Sound sampler v1; face names agreed".)
 
 ## Resolved
+
+- **Q144. Topple!: a back door to open the map for testing** (2026-12-15, developer: "It is very tedious
+  to have to play through all the levels to validate a recent change on a certain level, so would like
+  some sort of 'back door' to open up the map. Not just a URL - I want it to work for the PWA apps as
+  well"). **Built (11.9, not published):** hold the title 3 s, Yes: a test game, every level and scene
+  open, kept apart from the real game; **published in 11.9**. Checked in the browser with pointer events sent to the page (not a
+  real mouse hold: the browser tools can't hold a click 3 s); **not yet with a real mouse or on a touch screen**.
+  **2026-12-15, developer, 11.9 in a desktop browser with a mouse:** held on the title on the map,
+  "Nothing happened"; then on the setup screen's title: "It works fine". On the live map, the title is
+  what's under the pointer and a simulated mouse hold there opened the question at 3 s (logged "the
+  title held"), so why the map's didn't is not known (moved off the word? the press let go?). A filling
+  bar, pointer capture and a log of early let-gos were written, then set aside (developer: "Never
+  mind"). Still to try: phone and tablet (a long press there may start a text selection or menu: the title has
+  user-select none, touch-callout none, the menu stopped). To try on the phone and tablet.
+  **Resolved 2026-12-15, developer, 11.9:** on the map with a mouse on a second try ("Maybe I just not hold
+  the mouse long enough on my first try"), and "Works on my iphone too". Kept as is: Start over while
+  testing starts the test game again, it doesn't turn testing off (developer: "You can keep as is").
+  Once reported: after Turn off the map had every level open; not reproduced (live site, the real game
+  identical before and after, the map locked again past level 1), and "It seemed to work this time".
+  Likely the map's ↺ Start again (one level again, levels kept) taken for Start over (a new game).
+  The developer saves the log (home page's version line, then Save log) if it's seen again.
+
+- **Q143. Topple!: the moon's shooting stars are almost never on the screen** (2026-11-22, developer:
+  "At one point I suggested a shooting star in the sky ... once and a while. Like maybe once per
+  scene for moon level and posssibly star light. If it is there I did not notice ... Is it
+  there?"). It's in the moon's code since 11.0 (site and lab alike: one every 8-22 s, 0.9 s, a thin
+  line), started 30-55 m up at z -70, **above what the view shows** (its top there is 22-24 m
+  sideways, 28-30 upright; never checked on the screen when built: the test only counts them).
+  **Measured** (scratch `star.js`, 4,000 stars by the game's own sums through its camera, level 6
+  and 8): any of it ever on the canvas in 0.6-1.3% (1280×800), 0.6-0.8% (780×340), 2.9-5.8%
+  (1024×768), 16-20% upright (800×1280, 393×760). So about one in 20-40 minutes sideways, one in
+  a minute and a half upright. **Star Light (level 5) has none** (Hardest's falling star there is a
+  thing in the way). **Proposed (lab):** about one a scene, on the moon and Star Light, placed by
+  the view (in the sky it shows, clear of the level's name and the hearts), a brighter streak
+  with a fading tail, its time varied; logged; a test that it's on the screen at the sizes above.
+  **Developer: "Yes, next session".** To build in the lab (0.12). **2026-12-15, developer: "Not a
+  continuous storm. Maybe just 1 or two per level"**, on the moon levels: **built in the site (11.9, not
+  published)**, two scenes a level (journal "Site 11.9: the lab moved in"); **published in 11.9**. To try on the tablet.
+  **Resolved 2026-12-15, developer, 11.9: "Shooting stars look good too."**
 
 - **Q140. Topple Lab: the wrong icon once installed on the 2019 Galaxy Tab A** (2026-11-22,
   developer: "the icon is not right. Something about google chrome. No the purple teddy
@@ -27438,4 +27448,5 @@ from `node tools/release.js notes`.
   starts") and the older one ("Check the reduced modes of a visual change"): add, watch or drop?
   Purge `Web-Games-testing\2026-11-22_levels\` once the levels are judged?
 - **Next:** what the trial finds; the moon's sounds (Q121).
-- **Open questions:** Q143, Q144, Q145 (11.9: to try), Q141, Q142, Q139, Q136, Q134, Q130, Q121.
+- **Open questions:** Q145 (the lab: uninstall), Q141, Q142, Q139, Q136, Q134, Q130, Q121. Q143
+  and Q144 resolved (11.9: the stars look good; the back door works with a mouse and on the iPhone).
