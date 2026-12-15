@@ -9,6 +9,15 @@ fingerprint, the last part of the home page's version line.
 
 The Topple Lab's releases are at the end, under "Topple Lab".
 
+## 11.9 (2026-12-15, version c5090fe3aa1f)
+
+Topple! gets the Topple Lab's new look, a way to open every level for testing, and shooting stars you can see on the moon.
+
+- **The new look** (from the Topple Lab, 0.1-0.11): the park in a real park's photos, with real leaves and bark; the building site's own concrete, barriers, drums and cement bags; Frosty Times on a real snowy field with snowy firs and cracked ice; Cactus Canyon on the desert's own sand with boulders, ribbed cacti and dry scrub; Star Light on the snowy field at night under the real moon; the moon in real dust and rocks, panelled and worn metal, gold foil and the real Earth. A slow device draws lighter, as before, on Earth and the moon alike.
+- **A back door for testing** (for grown-ups): hold the title "Topple!" for 3 seconds (a finger, or the mouse button), then Yes. A test game opens with every level and scene on the map, kept apart from the real game, which isn't changed. A band says it's on; **Turn off** goes back to the real game.
+- **Shooting stars on the moon:** two scenes of each moon level have one crossing the sky a few seconds in. The old ones were almost always above the top of the screen.
+- **The Topple Lab is retired:** opened, it says it has moved here, clears what it kept on the device, and can be uninstalled.
+
 ## 11.8 (2026-11-22, version 7acb374e8e70)
 
 Topple! on a slow device: steel, brick and the iron ball keep their colour.

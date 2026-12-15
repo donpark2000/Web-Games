@@ -2,5 +2,5 @@
 // from the site's files, and the day it was made. Don't edit by hand.
 // Pages show their own files' version from this, so it's right however
 // the page was loaded (a hard reload skips sw.js).
-export const VERSION = 'ed37be97a1ff';
+export const VERSION = 'c5090fe3aa1f';
 export const MADE = '2026-12-15';

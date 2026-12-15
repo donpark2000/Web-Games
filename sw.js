@@ -25,9 +25,9 @@
 // after that get the new files, and the home page loads again for them.
 
 // ---- made by tools/offline.js (don't edit by hand) ----
-const VERSION = 'ed37be97a1ff';
+const VERSION = 'c5090fe3aa1f';
 const MADE = '2026-12-15';
-const RELEASE = '11.8';
+const RELEASE = '11.9';
 const FILES = [
   'bridges.html',
   'colour-sudoku.html',
@@ -496,7 +496,7 @@ const HASHES = {
   'src/core/nim.js': 'c948ce20355e',
   'src/core/park-ground.js': '2dbed4a23af9',
   'src/core/players.js': 'cdcbde55ab4c',
-  'src/core/release.js': '8300cbcdbfc8',
+  'src/core/release.js': '798a949a4b17',
   'src/core/resume.js': 'f8feda70fba3',
   'src/core/reversi.js': '5c1eff2f7729',
   'src/core/rock-paper-scissors.js': '102269302158',
