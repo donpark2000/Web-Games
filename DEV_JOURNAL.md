@@ -32,7 +32,13 @@ time, each tried before publishing:
   some sort of 'back door' to open up the map. Not just a URL - I want it to work for the PWA apps as
   well"). **Built (11.9, not published):** hold the title 3 s, Yes: a test game, every level and scene
   open, kept apart from the real game; **published in 11.9**. Checked in the browser with pointer events sent to the page (not a
-  real mouse hold: the browser tools can't hold a click 3 s); **not yet with a real mouse or on a touch screen** (a long press there may start a text selection or menu: the title has
+  real mouse hold: the browser tools can't hold a click 3 s); **not yet with a real mouse or on a touch screen**.
+  **2026-12-15, developer, 11.9 in a desktop browser with a mouse:** held on the title on the map,
+  "Nothing happened"; then on the setup screen's title: "It works fine". On the live map, the title is
+  what's under the pointer and a simulated mouse hold there opened the question at 3 s (logged "the
+  title held"), so why the map's didn't is not known (moved off the word? the press let go?). A filling
+  bar, pointer capture and a log of early let-gos were written, then set aside (developer: "Never
+  mind"). Still to try: phone and tablet (a long press there may start a text selection or menu: the title has
   user-select none, touch-callout none, the menu stopped). To try on the phone and tablet.
 
 - **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
