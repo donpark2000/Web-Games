@@ -10,35 +10,6 @@ Raised 2026-10-15 by the developer after the publish of de21c8c ("Maybe
 we tried to do too many different things at once"), to take one at a
 time, each tried before publishing:
 
-- **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
-  new sw.js on its next open, clear its offline copies and saves, and show "Topple Lab has moved"
-  (tested with a fake service worker only). To see on the tablet once 11.9 is live; then uninstall it.
-  2026-12-15, developer: "I like the 'tombstone' for Topple Lab" (the moved page seen). Left: the
-  uninstall on each device, the developer's.
-
-- **Q142. Topple Lab: the moon's first scene sluggish for a few seconds on the tablet** (2026-11-22,
-  developer, lab 0.10, moon level 1: phone and tablet "look fine and play well"; the tablet
-  "sluggish for a few seconds at the beginning of the first scene and then everything is OK",
-  wondering about downloads in the background). **Measured** (scratch `first.js`, this PC): nothing is
-  fetched after the moon scene starts (its photos are waited for, its shaders made before it
-  shows). With the canvas made far too big for the PC (6400×4000), the same pattern: 13 frames a
-  second for 5 s, a 0.9 s hitch, then 23: **the step down to the light drawing** (new on the moon in
-  0.10): 1.5 s not counted, 3 s judged, then it switches. Fits; **not proved on the tablet**: the lab
-  log's "drawing lighter" line about 5 s after "moon scene" would show it. It's kept for the
-  release, so a second visit should start smooth; each new release measures again. **Proposed
-  (lab):** the moon starts at the drawing level the device already needed in the park's levels;
-  the log's line says which world. **Developer:** "retain the need for lighter drawing on the same
-  device at all levels and worlds": **built (lab 0.11, not published)**, one level for both worlds.
-
-- **Q141. Topple! (the site): steel, brick and the iron ball are near black in the light drawing**
-  (2026-11-22, found building the lab's moon). On a slow device the 3D games step down to a light
-  drawing (Q99), which takes the surfaces' metal maps away (`src/ui/drawcuts.js`) and leaves the
-  materials all metal (metalness 1), with no sky left to reflect: level 2's posts, slabs and
-  bricks and levels 2-4's ball go dark. Seen with `topple.html?drawing=light` (site 11.7) beside
-  the lab (fixed there only, `plainMetal`, lab 0.10). It's what the 2019 tablet shows if it's at
-  "light" (its log says: "drawing"). **Fix for the site:** the same few lines where the cuts are
-  made; a site release (11.8). **To ask:** do it?
-
 - **Q139. Topple!: a more realistic look; a Topple Lab apart** (2026-11-20, developer:
   "our games so far look much more like low budget cartoons", asking for a plan with CC0
   assets, under about 30 MB added, still offline). What's there: three.js r160, no tone
@@ -423,6 +394,11 @@ time, each tried before publishing:
   as it turns), a thruster puff on ⇄ and on steering, a release clunk on the drop,
   bigger crashes as structures come down. The developer may want to supply recorded
   sounds (memory: they find them; note source and licence, CC0).
+  **2026-12-15, developer:** "There are already sounds and they seem fine. When I first said that it
+  was probably because I was assuming you would have no sounds otherwise. What do you feel would be
+  useful to change or add?" Checked in the code (11.9): the moon plays a whoosh on the drop, each
+  target's own knock, the bursts and shatters, a thud into the dust, the park's win crash; **the
+  lander is silent** (flying, steering, ⇄). Proposed: see the entry of the same day.
 
 - **Q113. Frosty Times: ice blocks that "slid out of range"** (2026-11-15,
   developer, phone and tablet, Hardest: "two instances of ice blocks in
@@ -755,6 +731,41 @@ tints".)
 on 2026-10-08; see "Sound sampler v1; face names agreed".)
 
 ## Resolved
+
+- **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
+  new sw.js on its next open, clear its offline copies and saves, and show "Topple Lab has moved"
+  (tested with a fake service worker only). To see on the tablet once 11.9 is live; then uninstall it.
+  2026-12-15, developer: "I like the 'tombstone' for Topple Lab" (the moved page seen). Left: the
+  uninstall on each device, the developer's.
+  **Resolved 2026-12-15, developer:** "1 and 2 can be closed": the installed lab showed "Topple Lab
+  has moved" and is uninstalled.
+
+- **Q142. Topple Lab: the moon's first scene sluggish for a few seconds on the tablet** (2026-11-22,
+  developer, lab 0.10, moon level 1: phone and tablet "look fine and play well"; the tablet
+  "sluggish for a few seconds at the beginning of the first scene and then everything is OK",
+  wondering about downloads in the background). **Measured** (scratch `first.js`, this PC): nothing is
+  fetched after the moon scene starts (its photos are waited for, its shaders made before it
+  shows). With the canvas made far too big for the PC (6400×4000), the same pattern: 13 frames a
+  second for 5 s, a 0.9 s hitch, then 23: **the step down to the light drawing** (new on the moon in
+  0.10): 1.5 s not counted, 3 s judged, then it switches. Fits; **not proved on the tablet**: the lab
+  log's "drawing lighter" line about 5 s after "moon scene" would show it. It's kept for the
+  release, so a second visit should start smooth; each new release measures again. **Proposed
+  (lab):** the moon starts at the drawing level the device already needed in the park's levels;
+  the log's line says which world. **Developer:** "retain the need for lighter drawing on the same
+  device at all levels and worlds": **built (lab 0.11, not published)**, one level for both worlds.
+  **Resolved 2026-12-15, developer:** the new look on Let's Play! (levels 2-5, the moon) tried with
+  11.9 (the one drawing level for both worlds came to the site with the lab): "can be closed".
+
+- **Q141. Topple! (the site): steel, brick and the iron ball are near black in the light drawing**
+  (2026-11-22, found building the lab's moon). On a slow device the 3D games step down to a light
+  drawing (Q99), which takes the surfaces' metal maps away (`src/ui/drawcuts.js`) and leaves the
+  materials all metal (metalness 1), with no sky left to reflect: level 2's posts, slabs and
+  bricks and levels 2-4's ball go dark. Seen with `topple.html?drawing=light` (site 11.7) beside
+  the lab (fixed there only, `plainMetal`, lab 0.10). It's what the 2019 tablet shows if it's at
+  "light" (its log says: "drawing"). **Fix for the site:** the same few lines where the cuts are
+  made; a site release (11.8). **To ask:** do it?
+  **Resolved 2026-12-15, developer:** fixed on the site in 11.8; the new look on Let's Play!
+  (levels 2-5, the moon) tried with 11.9: "can be closed".
 
 - **Q144. Topple!: a back door to open the map for testing** (2026-12-15, developer: "It is very tedious
   to have to play through all the levels to validate a recent change on a certain level, so would like
@@ -27543,3 +27554,24 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
 - **Open questions:** Q145, Q141, Q142, Q139, Q136, Q134, Q130, Q121.
 - **The new skill imported** (developer, on claude.ai in a browser: the old copy deleted, the zip uploaded; the desktop app showed no upload). After an app restart the app's copy (%LOCALAPPDATA%\Claude-Data) holds SKILL.md, WEB-UI.md and REGISTER.md, each identical to ai-dev-practices 757852e (compared, line endings aside), and the Nov 16 copy is gone. Pasting the text no longer works (three files); the steps are in ai-dev-practices README.
 - **Developer, on the tablet step (Q145: the installed lab showing "moved", then uninstalled): "I already did that".** Next session: confirm what it showed and close Q145 with that.
+
+## 2026-12-15: Q145, Q141, Q142 closed; the moon's sounds talked over
+
+Developer, on the session's two to-try items (the installed lab showing "moved" then uninstalled; the
+new look on Let's Play!, levels 2-5 and the moon): **"1 and 2 can be closed".** Q145, Q142 and Q141
+moved to Resolved.
+
+**Q121 (the moon's sounds):** the developer finds the sounds there fine; the first ask came from
+assuming the moon would have none. Read in the code (11.9, `src/ui/topple.js` moonDrop, moonHit,
+moonEvents): the drop's whoosh; a knock for each target (clonk, a panel's ring, glass, a crystal's
+chime, a boulder's crunch, a drum's thunk); bursts, shatters and the tank's poof and whoosh; the ball's
+thud into the dust; the win crash, as the park's. Nothing for the lander, the one thing that moves the
+whole time. **Proposed** (built from the site's own synthesised sounds, nothing downloaded): (1) a low
+engine hum while the lander flies, a little higher while it's steered; (2) a short thruster puff on
+⇄; (3) a clamp's clunk on the drop with the whoosh after it. Not proposed: a background hum the whole
+time (always on, tiresome over many scenes). Or leave the sounds as they are and close Q121.
+
+**Status (start here next session)**
+- **Live: site 11.9**, unchanged. `block-game` = `main` plus journal entries.
+- **Asked (developer):** the lander's sounds (Q121): add them (1-3, any of them), or close Q121 as is?
+- **Open questions:** Q139, Q136, Q134, Q130, Q121.
