@@ -27530,3 +27530,14 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
 - **Developer:** never rule out new skill files when a new kind of project makes sense as a class. Already allowed by the reworded register rule (another kind starts its own file beside SKILL.md, with a pointer line); no change.
 - **Done** (developer: "update the two GP-200 repos' CLAUDE.md files"): both start steps read WEB-UI.md; GP-200 & GP-50's shared-host rule points to WEB-UI.md, not section 2. Committed on their current branches (GP-200-Patch-Manager-Web folders-moved, GP-200-GP-50-Patch-Manager gp50-experiments) and pushed.
 - **Asked (developer):** a skill that, whenever a problem is met, considers a new skill or an update? Already there: SKILL.md section 8 "Log lessons where they happen" and each CLAUDE.md's working standard 5; a separate skill would overlap it. **Decided (developer): "Yes, add it"**: an experimental clause on "Log lessons where they happen": a lesson may belong in this skill, a file for one kind of project, or a skill of its own (ai-dev-practices, pushed; zip rebuilt).
+
+**Status (start here next session)**
+- **Live: site 11.9**, unchanged. `block-game` = `main` plus journal entries.
+- **The standards skill:** its first full audit is done (ai-dev-practices 757852e): SKILL.md 255
+  lines, WEB-UI.md 47 (web/UI rules only; this repo's CLAUDE.md step 1 reads it), REGISTER.md holds
+  the rules for changing the skill. The zip is rebuilt; **the developer imports it** (Customize >
+  Skills, replacing the old one). No lessons waiting.
+- **To try (developer):** the installed lab on the tablet showing "moved", then uninstall it
+  (Q145); the new look on Let's Play! (levels 2-5, the moon; Q141, Q142).
+- **Next:** what the trial finds; the moon's sounds (Q121).
+- **Open questions:** Q145, Q141, Q142, Q139, Q136, Q134, Q130, Q121.
