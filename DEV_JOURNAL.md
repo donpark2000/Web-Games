@@ -27514,3 +27514,4 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
   covers all of it.
 - **Decided (developer): "Separate WEB-UI.md"** for the five web/UI rules.
 - **Decided (developer): "Yes, move them"** (a): section 8's rules for changing the skill go to REGISTER.md; SKILL.md keeps Log lessons, Review the list, Keep it short, and a pointer.
+- **Decided (developer): "Yes, merge"** (b): "Suspect the check before the thing checked" merges into "Classify a difference before fighting it", as worded in the session.
