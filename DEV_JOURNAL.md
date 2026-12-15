@@ -10,282 +10,6 @@ Raised 2026-10-15 by the developer after the publish of de21c8c ("Maybe
 we tried to do too many different things at once"), to take one at a
 time, each tried before publishing:
 
-- **Q139. Topple!: a more realistic look; a Topple Lab apart** (2026-11-20, developer:
-  "our games so far look much more like low budget cartoons", asking for a plan with CC0
-  assets, under about 30 MB added, still offline). What's there: three.js r160, no tone
-  mapping; levels 2-4 already in Poly Haven photo surfaces (512 px) and 360° skies, but
-  the skies are the tonemapped JPGs (no real HDR light); the park, the moon and the props
-  drawn in code. sw.js downloads every file again at each release (9.5 MB today). Plan
-  (see "A more realistic look: the plan"): (1) tone mapping and the lights retuned, 0 MB;
-  (2) real HDR light, a 1K HDRI per photo sky, ~6-8 MB; (3) the park and the moon in photo
-  surfaces; (4) Poly Haven models for the props; (5) 1K surfaces up close; (6) a release
-  downloads only the files that changed, 0 MB. **Developer:** the drastic steps apart from
-  the live games: **Topple Lab**, a copy of Topple! in `topple-lab/`, installable as its
-  own app with its own offline files (agreed over a new repo, which would share
-  `donpark2000.github.io`'s storage all the same); the moon's sounds (Q121) in the lab.
-  **"yes, start with 11.6 then the lab":** 11.6 = changes 6, 1 and 2 on the site; then the
-  lab with 3-5 and the sounds. After tone mapping tried as a wash, **"yes, publish 11.6
-  with change 6, then start the lab"**: 11.6 = change 6 only (live); 1 and 2 to the lab.
-  **Lab setup, developer 2026-11-20:** (a) "Separate web site and separate downloadable
-  PWA": not on the home page, reached by its own address (`…/Web-Games/topple-lab/`), its
-  own install. (b) Copy only the files the lab changes (the rest imported from `../src/`):
-  "up to you … as long as there is no risk of accidentally corrupting the current game".
-  Guards to build with it, each with a test: the lab never edits a main-site file (it
-  copies first); its saves under `web-games-topple-lab-…`, none of Topple!'s names; its
-  offline caches under their own prefix, not `lets-play-`, and each app's clean-up of old
-  copies touches only its own (both apps share `donpark2000.github.io`'s storage).
-  **Lab set up (2026-11-20, "Topple Lab set up"), not published.** Numbering decided
-  (developer, 2026-11-20: "Own lab numbers"): the lab's releases are 0.x, tagged
-  `lab-vX.Y`, and a lab-only publish leaves the site's release as it was
-  (`node tools/release.js lab`). Next: publish lab 0.1; then changes 1-5 and the sounds, in
-  the lab. **Lab 0.1 and 0.2 published** (0.2: the park in photos). **2026-11-21:**
-  developer on 0.2's park: far trees and sky good, the lawn and stripes "does not look like
-  grass at all"; the photo's own field as the ground built in the lab and shown in
-  pictures (see "Lab 0.2's park judged" and "The park on the photo's own field").
-  Developer: "Yes, today's sun" (the park's own, over the photo's low one): **lab 0.3
-  published**. The bush: 0.4 (judged good on the tablet). **2026-11-22: levels 2-10 in one
-  unattended session** (developer: "just publish it when you are done"; "Yes to both" to the
-  downloads and the publishing): **lab 0.6 (level 2), 0.7 (3), 0.8 (4), 0.9 (5), 0.10 (the moon)
-  published**. To try on the tablet and the iPhone; then the moon's sounds (Q121).
-
-- **Q136. Topple!: cannon-es stops reporting touches once its body ids are large**
-  (numbered Q135 until 2026-11-19, a number already taken by the stars question; 2026-11-18, found measuring Q130 mockup v2.3). cannon-es keys each touching pair as
-  `i << 16 | j` from its bodies' ids (`cannon-es.js` `OverlapKeeper.getKey`), and the id
-  counter (`Body.idCounter`) is global, counting every body a page or process ever makes.
-  Measured (scratch `idcounter-check.mjs`, one moon scene, one ball dropped beside a
-  block, `beginContact` counted): ids from 0, 1000 or 30000: 32 events, the ball's 5;
-  from 33000: 22, the ball's 5; from 66000 or 70000: 22, **the ball's 0**. What uses it:
-  the moon world (`topple-moon-world.js`: the first ball touch wakes every block; the hit
-  sounds), the blast ball's "goes off where it first touches" (mockup), and any tool run
-  long enough (the star tool's `--miss` runs; Q132's list may be off on the moon). The
-  game: the moon world lives for the page, so past ~33k bodies made in one page load
-  (hundreds of scenes; an installed app left open for days) some moon touches are lost,
-  past ~65k the ball's all are. **Proposed fix (in the blast ball's build):** each world
-  gets a key that can't overflow (its `bodyOverlapKeeper` and `shapeOverlapKeeper`
-  `getKey` replaced, numbers not bit shifts), with a test: a world made after the counter
-  is past 70000 still reports the ball's touches. Then the star tool run again, to see if
-  Q132's moon list changes. **To ask:** OK to fold this into the build?
-  **Developer (2026-11-19): "yes fold in the Q136 fix".** **Built, not published:**
-  `src/core/cannon-keys.js` (both keepers' keys and their unpacking), tested; the star
-  tool run again: Q132's park list the same, the moon's longer (Solar Farm's challenges
-  on Normal too, Mining Site's scene 3 on Normal and Harder). See "The blast ball built".
-
-- **Q134. Topple!: the map opens with the current scene in view** (2026-11-18,
-  developer: "when I open the map it would be nice to position it so my current scene
-  is in view"). `showMap` already scrolls the scene last played (`n<level>_<scene>`)
-  to the middle (to where the face was when it is about to walk), so some way of
-  opening it misses: to find which (Play! / Carry on on the setup screen, Map in play,
-  after a card, a reload, a phone or tablet) and why, then fix with a test. **To ask:**
-  which way it was opened and on which device, if it isn't found by trying them.
-  **Developer (2026-11-18):** the installed web app on the desktop; "I don't remember
-  exact circumstances but once when I opened the map, I noticed my current level was
-  off screen. Maybe I had scrolled it earlier and it remember 'last position'? I think
-  your current scene should always be visible when you open map."
-  **Found and built (2026-11-18, not published):** the face's walk from a far place
-  scrolled to where it started; see "Q134 found and fixed". **Published: release 11.3**
-  (2026-11-18); to try on the installed app.
-
-- **Q132. Topple!: can every scene of both worlds be won with 3 stars?** (2026-11-18,
-  developer: "After I play the blast ball on a real device I might [want] to review all
-  previous scenes of all levels in both worlds to see if any others are impossible to
-  score 3 stars with."). Claude's proposal: a tool first, the developer's play after.
-  Scenes are dealt from a seed, so "every scene" is many deals of 50 slots on 3
-  difficulties, too many to play by hand. The moon test player plays like a good
-  player already. The park's throws at random, so it would need a good-player mode
-  (aim at each structure, as the moon's steers to one). The tool lists the slots that
-  can't be won in 3 balls (the "par" agreed in Q130, kept out of sight), and the
-  developer plays only those. **To ask:** OK to build that tool before the review?
-  **Developer (2026-11-18): "sure - build a tool".** **Built (2026-11-18):
-  `tools/topple-stars.js`**; see "Q132 built". Judged a little off, 61 of 750 scenes not
-  won in 3: the park's Ice Castle, Star Light's candles and Star Palace, Hardest's
-  spread-out mixes (levels 3-5); the moon's Mining Site and Launch Pad challenges, and
-  Solar Farm's on Hardest. **To do:** the developer plays a few to confirm, then the fix
-  for each (the blast ball, Q130, or easing the scene).
-  **Developer (2026-11-18):** "I have already done this and had the feeling before that 3
-  ball clearing was impossible, but I never recorded the exact scenes ... we can proceed
-  with a fix. I prefer blast ball over easier scenes. One of our struggles was to make
-  scenes harder. But they also have to be winnable. The blast balls lend a new dimension
-  to game play that should help with both objectives." **Agreed: the blast ball, in
-  both worlds; no scene eased.** Carried on in Q130.
-
-- **Q131. Topple!: the moon's target light always on; Space drops at once** (2026-11-18,
-  developer: "I'm wondering if the target light should always just be on. On a desktop
-  where we are using keyboard mappings it feels more natural for me to use the space bar
-  down event to drop the ball rather than separating space bar down and up events to
-  mean different things."). 11.0-11.1 (mockup v6, "hold to aim"): the ring shows only
-  while 👆 or Space is held; letting go drops. Proposed: the ring always shown; Space
-  pressed drops at once; ↑ ↓ steer and ← → turn as now. **To ask:** how a finger drops
-  on a touch screen once holding isn't aiming.
-  **Developer (2026-11-18):** "I see no problem with touch screen devices. You still use
-  the finger to aim (fore and aft)." Read as: **touch as now** (hold 👆, drag to steer,
-  let go to drop), only the ring always shown; **keys:** Space down drops.
-  **Confirmed (developer, 2026-11-18):** "Target light is always on but the finger still
-  moves the aiming forward or backward and release of the finger releases the ball."
-  **Built, not published (11.2):** see "11.2 built".
-
-- **Q128. Topple!: the next world closed off on the map** (2026-11-18, developer,
-  trying 11.1: "I don't think the map conveys the opening up of access to new worlds
-  enough. Maybe at the end of a world there is just a gate or barrier on the map that
-  only opens up and exposes new levels once you complete another world."). 11.1 shows
-  the moon's gate ("🔒 Finish Earth to fly to the moon") with all its levels on the
-  road below, locked. Claude's proposal: the road ends at a closed barrier with the
-  next world's name and sign only, nothing past it; once the world before is done, the
-  next time the map shows, the barrier opens (a short animation the first time) and the
-  road beyond rolls out. **To ask:** anything visible past the barrier (nothing, or a
-  hint such as the moon in the sky)? Mockup first?
-  **Developer (2026-11-18):** "a teaser is OK but don't show the levels. When a
-  previous world is won and you move to the next world, a view of the map with an
-  animation of the gate opening or barrier coming down, showing the new levels would be
-  cool, and the aiming tutorial should just launch automatically when you enter the
-  first level of a world that you have never played before." **Agreed:** past the
-  barrier a teaser only, no levels; on winning a world, the map with the barrier
-  opening and the new road showing; the tutorial on entering that world's first level
-  (Q129). **Built, not published (11.2):** see "11.2 built".
-
-- **Q129. Topple!: tutorials bare, in parts, launched on entering a world** (2026-11-18,
-  developer, trying 11.1): "The How To Drop tutorial does not address changing the
-  direction of the craft. In general the tutorials should be bare bones scenes with no
-  distractions like complex targets and landscapes - it should just focus on the
-  mechanics of aiming. ... test learning of a couple of differently placed objects (but
-  not on one scene - clear one and a second appears) so that initially you just learn
-  how to release a ball, and then you have to be able to change the angle or depth. Each
-  part of the tutorial and end with a 'next' or 'skip'. I don't think tutorials should
-  appear on the map. They should just launch automatically when to enter a world."
-  (11.1's moon tutorial has a step "Tap ⇄ to turn the lander round", one line among
-  five, with no target that needs it; its scene is Landing Zone scene 1 with the moon's
-  landscape; the park's is level 1 scene 1, trees and all.) Claude's proposal: flat
-  ground and sky only, one plain block (or a short stack) per part; the park: (1) a block
-  straight ahead: just drag and let go, (2) a block off to one side: aim left/right,
-  (3) a block farther away: more power; the moon: (1) a block on the lander's line:
-  hold and let go, (2) a block nearer or farther: steer, (3) a block behind the ring:
-  ⇄. Each part ends with **Next** (and Skip, which ends the tutorial); the map loses
-  the tutorial button. **To ask:** shown once a device (as now), or every time a game
-  enters the world (so a second child on the same device gets it after Start again)?
-  Does Skip end the whole tutorial or just the part?
-  **Developer (2026-11-18):** "once per device the first time you enter the first level
-  of a world you have never played before. Skip means end the tutorial and proceed to
-  game play on scene 1 of level 1." **Agreed:** once a device; Skip ends it and starts
-  the world's level 1 scene 1; no tutorial on the map.
-  **Built, not published (11.2):** see "11.2 built".
-
-- **Q130. Topple!: 3 stars out of reach in some moon scenes** (2026-11-18, developer:
-  "some of the higher levels of the moon world presented targets that could not
-  possibly be all hit with 3 balls ... if there are 4 target structures far enough
-  apart that one falling can not hit another, there is no way to clear them all with 3
-  balls. That seems unfair."; ideas: a free ball after 3 structures down with 3 balls,
-  or a power-up target that gives extra balls). 3 stars = a scene won in 3 balls or
-  fewer (5 balls a scene). **Measured** (scratch `moon-s5.mjs`, the moon test player on
-  Normal, 20 deals of scenes 4 and 5 of each level, seeds 5000 + d × 104729): the
-  4-structure scenes (Mining Site's two challenges, Launch Pad's second) were won in 3
-  balls **0 times in 28**; Solar Farm's challenges (3 structures, one a 6-panel stand)
-  **0 in 20**; Crater Rim scene 4 with 3 structures 0 in 3; the other scenes 4-5 mostly
-  in 3 (Landing Zone's challenges 13/20, Crater Rim's 15/20, Mining Site scene 4
-  15/19). So it isn't only 4 structures: a big one can take 2 balls too. The park not
-  measured (its test player throws at random, not like a good player). Claude's
-  suggestion, besides the developer's two: **a "par" for each scene** (the balls a good
-  player needs, measured by the test player and written by a tool, as the offline list
-  is): 3 stars at par, 2 at par + 1, 1 above that; nothing new on screen. **To choose.**
-  **Developer (2026-11-18):** "the par idea is too sophisticated for kids. Power ups and
-  extra balls are something I expect they understand much better. You could still use
-  the concept in your calculation of stars so that, for example, if you get an extra
-  ball (or balls) and clear the scene with more than 3 balls, it could still count as 3
-  stars." **Agreed:** extra balls won in play (power-ups); stars count only your own
-  balls (balls used less extra balls won: 3 or fewer is 3 stars); par stays behind the
-  scenes, to check every scene can be won in 3 of your own balls.
-  Claude then proposed a power-up floating above the structures, popped by a ball
-  passing through it (+1 ball, the ball carrying on), only in scenes that need it.
-  **Developer (2026-11-18):** "A power up is OK but if it costs a ball to get a ball it
-  is useless. So it has to give at least 2 balls or maybe a special ball that explodes
-  and can impact more than one target at once." **To choose:** +2 balls, or a blast
-  ball; mockup first. Also agreed: the taught list reset once so everyone sees the new
-  tutorials (Q129). **Developer: "Blast ball, mockup first, then go ahead with 11.2."**
-  **Mockup v1 published** (2026-11-18, https://claude.ai/artifact/McSTcmRbHsDo7V1ASu7d3h;
-  see "Q130 mockup v1"). To try: the look, the rule for winning it, the blast's size.
-  **Developer (2026-11-18), on mockup v1:** "The blast ball in the demo worked well, but
-  I have a feeling it is a bit too powerful. And what do you think of this - earning
-  the blast ball time out. If you don't get it after it appears (say within 3 passes of
-  the craft) it disappears." To try on a real device first.
-  Claude's thoughts: (1) **Size:** the blast is there so that 3 of your own balls can
-  clear 4 structures, so it needs to take **one** structure reliably and two only
-  sometimes. The sizes measured (r 3.2 kick 6: 1.60 a blast, 2 or more in 20 of 40)
-  were aimed higher than that. Measure for "at least 1 whole structure in about 9
-  blasts of 10, 2 in about 1 of 5" (r about 2.6-2.8). (2) **Time-out:** good. It adds
-  a "go for it now" choice. Fairness still holds, because a perfect player can still
-  get it. Needs a warning a child can see: the 💥 blinks on its last pass and fades.
-  A ball already falling when it goes still counts. **To ask:** is a pass one way
-  across, or there and back? Moon only (the park has no craft; there it could be "by
-  your 2nd ball")?
-  **Developer (2026-11-18):** "For Moon, time measured in passes of the craft is best. I
-  suggest 3. If we need blasts in Earth after we assess the scenes, a countdown timer is
-  better. Maybe 10 seconds?" **Agreed:** the moon: the 💥 goes after 3 passes of the
-  lander (a pass: one way across, the reading Claude will use unless told otherwise:
-  to confirm in the mockup); Earth, only if Q132 shows scenes that need it: a 10 s
-  countdown.
-  **Q132 (2026-11-18):** the park needs it too (Ice Castle, Star Light's candles and Star
-  Palace, Hardest's spread-out mixes: see "Q132 built"); the developer: the blast ball
-  over easier scenes, as it helps make scenes harder as well as winnable. **Next: mockup
-  v2**, with both worlds (the moon's 3 passes, the park's 10 s countdown) and the blast's
-  size measured with `tools/topple-stars.js`. **To ask:** the blast ball only in the
-  scenes the tool lists, or in more (every challenge, say), now that it's also a way to
-  make scenes harder?
-  **Developer (2026-11-18):** "I am leaning to only offering it the scenes that are
-  impossible to win otherwise. Having it appear too often detracts a bit from it being
-  'special' and another skill to learn." Claude agreed (easier to widen later than to
-  take back), with three points: (1) **by structure, not by deal**: the same structure
-  is won in 3 in some deals and not others (the spread-out mixes 2/3, 2/4), so the
-  rule is "these structures always offer it", kept as a list written by the tool with
-  a test that fails when it's stale; (2) it first shows in Frosty Times' challenge
-  (level 3), so its first meeting needs teaching (a line or a tutorial part, as the
-  worlds' tutorials); (3) its showing up tells the player "this one needs it", a fair
-  clue for children. **Agreed, leaning:** only those scenes, to confirm in the mockup.
-  **Mockup v2 published** (2026-11-18, version 2 of
-  https://claude.ai/artifact/McSTcmRbHsDo7V1ASu7d3h; see "Q130 mockup v2"): the game itself
-  with the blast ball in both worlds, only in the listed scenes, the 💥's clock (10 s; 3
-  passes), its first meeting taught, sized with the star tool (the moon r 1.8 m, the park
-  r 0.6 m: every listed deal won in 3 own balls judged a little off, 90 of 90). **To
-  try.** **To ask:** Star Light's candles and Star Palace are won with 1 own ball plus
-  the blast ball in every deal measured: too easy?
-  **Developer (2026-11-18), on v2:** "I like the idea of the time out to earn the blast
-  ball. But I don't like the idea that the blast ball itself, once earned, turns into a
-  normal ball." Read as the look (to confirm): v2 drew it red only while held; once
-  thrown or dropped it was drawn as the level's own ball. **v2.1:** red and glowing, with
-  a trail of sparks, all the way until it goes off; see "Q130 mockup v2.1".
-  **Developer (2026-11-18), on v2.1, Star Light's candles:** "The blast was too small. If
-  I earn the blast ball in scene 3 ... I have to hit one of the middle ones. If I then
-  place the blast ball between what is rest, it only seems to get one of stacks. Maybe I
-  am missing something in how I am supposed to use it?" Not missed: it went off where it
-  first touched, on the ground behind the gap. And: "The whole point of the blast ball is
-  to make '3 stars' possible. One thing to consider .... the target that earns the blast
-  ball does not have to show up at the beginning of the scene - it could show up part
-  way through game play." **v2.2:** the park's blast goes off near a block and reaches
-  whole stacks; the 💥 shows after your 2nd ball (a choice in the mockup); see "Q130
-  mockup v2.2".
-  **Developer (2026-11-18), on v2.2:** "timing is good. I like the blast ball option
-  appearing part way through the scene. But if it does not appear for the first ball, it
-  is only useful if it has enough power to hit remaining targets after it is earned. That
-  does not seem to be the case. This implies the power has to be dynamic and dependent on
-  when it appears in the game play and what is left to hit." Agreed; "go ahead with
-  v2.3". **v2.3 published** (version 6 of the same page): the blast's reach set where it
-  goes off by the blocks still standing: if it catches one, it reaches them all; the 💥
-  after your 2nd ball in both worlds by default (measured: the moon after the 1st was
-  then won in 2). See "Q130 mockup v2.3". **To try.**
-  **Developer (2026-11-18), trying it:** "I never saw a blast ball appear"; they played
-  only "the first scene presented to me called Launch pad", saw no version on the page,
-  and found the chat's steps hidden while the mockup is open: "We need a better way."
-  **Version 7:** the steps, a guide line, a record kept by the page and a card of
-  questions built into the mockup, saved where Claude reads them; see "Q130 mockup v2.3:
-  the tests built in". **To try.**
-  **Tried (2026-11-19):** 4 reports, all won with 3 stars; every answer "clear: Yes, size:
-  About right, time: Enough"; the developer was confused by the stars (the blast ball
-  didn't count as a ball). See "Q130 mockup v2.3: the developer's reports".
-  **Decided (developer, 2026-11-19):** "I like your suggestion": the blast ball stays free
-  (stars count your own balls) and play shows it: the tally and the end screen mark it as
-  free, e.g. "3 balls + 💥 free = 3 stars".
-  **Built in the game (2026-11-19, not published):** as v2.3, shown as free, the list of
-  scenes written by the star tool (12 structures; the moon's on all three difficulties),
-  the 💥 shown 5 s after the ball at most even if something still moves. See "The blast
-  ball built". **To try** once published.
-
 - **Q127. Topple!: the lander flying higher and lower (parked)** (2026-11-17,
   developer: "one more idea for possible use in future changes (harder levels or new
   worlds) - the ship can go up and down as well as back and forth. We will park that
@@ -293,93 +17,6 @@ time, each tried before publishing:
   ahead at speed, more time to judge), lower a shorter one; it fits the earlier list of
   Harder levers ("faster, higher"). Up and down is the pad's near/far drag now, so it
   would need its own control (the throttle idea from v3, or a second drag).
-
-- **Q126. Topple!: ⇄ sends the ring racing** (2026-11-17, developer, 11.0 on the
-  tablet): "The control to make the ship change direction 'worked' on my tablet but
-  was unusable. Any time I hit it, the target aiming light did not just change
-  direction - it changed speed and became really fast. So I ended up not using it
-  and just waiting for the ship to go back and forth on its own."
-  **Why (measured, core sums):** the ball keeps the lander's speed, so the ring is
-  speed × the 2.09 s fall ahead of the lander (2.1 m at 1 m/s). Turning flips that
-  lead to the other side: the ring travels 4.2 m during ⇄'s 0.67 s turn, **peaking
-  at 7.3 m/s** (7.6 on Harder, 8.0 on Hardest), against 1.0 m/s in straight flight.
-  The turn at the ends does the same more slowly (5.2 m in 3 s, peak 3.1 m/s), which
-  is why waiting felt better. Not a bug in the code: what the sums give.
-  **Options (to choose):** (a) **the ball falls straight down under the lander**
-  (no forward speed): the ring right under the lander, turns calm (the ring moves
-  only as the lander does), the timing simply being over the block; the lead could
-  come back as a Harder lever. (b) Keep the lead, make every turn slow enough that
-  the ring never races (about 3 s a turn at 1.5 m/s): ⇄ slower to act. (c) Keep the
-  lead, ⇄ stops the lander, then it sets off the other way (the ring still sweeps
-  back 2.1 m as it stops). Claude's lean: (a).
-  **Developer:** "I don't like a - that just defies physics. I think I would need to
-  see a mock up of b and c to decide. ... the metaphor seems to be 'dropped' implying
-  the speed and direction is influenced by the motion of the ship. In which case,
-  nothing should change super fast and **the target light should never move faster
-  than the ship in the air**." **(a) rejected.** Claude then found **(d) a turn led by
-  the ring**: the ring slows and reverses at a steady rate, and the lander's speed
-  follows so the ring stays true (ring = x + vx × 2.09 s, so the lander's pull is
-  (ring speed − vx) / 2.09). Simulated (scratch, the same sums): the ring reversing in
-  0.67 s or 1 s never goes over 1.0 m/s, the lander never over 1.0 m/s, its pull at
-  most 0.8 m/s²; the lander drifts on 1.0-1.1 m past the turn and takes about 8 s to
-  be back to 95% of its speed the other way (the ring at full speed the whole time).
-  The same could replace the turn at the ends. **Next: a mockup of (b), (c) and (d)**
-  side by side, for the developer to try (keys and, if possible, the tablet).
-  **Developer (2026-11-18, trying 11.1):** "When the ship goes back and forth on its
-  own, the target light moves at a constant speed. When I change direction the target
-  light moves too fast to be usable ... If I use the change direction, the speed of
-  the target light should not change." That is (d) with the reversal made instant:
-  **the ring just goes the other way at the same speed**, the lander swinging round
-  behind it. **Simulated** (scratch `flip.mjs`, ring = x + vx × 2.09 s, the ring's
-  speed flipped at once): ring always 1.0 m/s; the lander's pull at most 0.96 m/s², it
-  drifts on 0.64 m past the turn and is back to 95% of its speed after 7.7 s (at 1.5
-  m/s: 1.44 m/s², 0.96 m, 7.7 s). The turn at the ends could do the same, so the ring
-  only ever sweeps at one speed. **To ask:** build it straight away, or a mockup first?
-  **Developer (2026-11-18):** "not sure what that was. As I keep opening new sessions, I
-  lose visibility of old questions." (The question's few words, "The moon's turn", were
-  not enough: restate what each Q is about in a full sentence.) No mockup asked for;
-  Claude to build the instant turn, the ring keeping its speed, with Q131.
-  **Built, not published (11.2):** see "11.2 built".
-
-- **Q122. Topple!: the map shows worlds** (2026-11-17, developer, first try of
-  11.0): "The map makes no distinction between the 'worlds' concept. In fact it just
-  keeps naming the scenes sequentially. I think there should be a more dramatic
-  separation, and within a 'world' scenes should always be numbered from 1 to 5."
-  (11.0: one road, levels 1-10, the moon's in dark bands; the HUD says "6 · Landing
-  Zone"; each level's circles are 1-5.) Asked: does "numbered 1 to 5" mean the
-  levels within a world (Moon 1-5); one road with a big break between worlds, or a
-  map of its own per world? **Developer: "yes"** (2026-11-17): **levels numbered 1-5
-  within each world.** The road question was either/or (Claude leaned to one road
-  with a dramatic break): **to confirm** which. **Developer (2026-11-17): "1) yes"**:
-  **one road with a dramatic break between worlds.** Asked to build it ("Distinguish
-  'worlds' on the map"). **Built, not published** (see "Q122-Q124 built").
-
-- **Q123. Topple!: the pad's show at every scene's start is annoying** (2026-11-17,
-  developer: "the 'helpful hint' at the beginning of each scene showing how to use
-  the launch pad"). Claude's proposal: drop it once Q124 teaches each world's
-  controls. **Developer (2026-11-17): "remove the existing 'aiming tip' that starts at
-  the beginning of each scene in our first 'world'"**, with the world tutorial (Q124).
-  **Built, not published:** the show plays only in the park's tutorial now; the hint's
-  one line ("Drag from 👆, then let go") stays. To ask: should that line go too?
-  **Developer (2026-11-18): "yes - drop it."** **Built, not published (11.2):** see "11.2 built".
-  Asked then whether its line after a drag too short to throw should go too:
-  **"Drop it"** (2026-11-18): gone, the line only says a scene did not load.
-
-- **Q124. Topple!: a world's launch screen, a mini interactive tutorial** (2026-11-17,
-  developer: "aiming and shooting is an important distinguishing feature between
-  worlds and for consistency within a world. So I am thinking about a 'world
-  launching' screen that is not part of game play or scoring but explains the aiming
-  and firing controls for the world you are about to enter. A mini interactive
-  tutorial."). Claude's proposal: a practice scene (one easy structure, no balls
-  counted, nothing kept), steps that wait for you to do each thing ("Hold 👆", "Drag
-  up", "Let go", "Tap ⇄"), Skip; shown on entering a world the first time, and
-  again from a button on the map. Asked: first time only (plus the button) or every
-  time; one for the park's slingshot too. **Developer: "yes"** (2026-11-17): **the
-  park gets one too.** Read as agreeing to the proposal (the first time, then from a
-  button on the map); **to confirm**, as the question was either/or. **Developer
-  (2026-11-17): "2) first time plus button"**, and: "Add the notion of the 'world start
-  aiming tutorial' before beginning the first scene of any world (including the first 5
-  levels we built)." **Built, not published** (see "Q122-Q124 built").
 
 - **Q121. Topple!: sci-fi sounds on the moon** (2026-11-17, developer, after 11.0
   went live): "I know there are no normal transmissions of sound through air on the
@@ -411,71 +48,6 @@ time, each tried before publishing:
   own off-screen test or a block still sliding. To ask: which device and
   orientation; did the scene end lost with the block out there, or was it
   counted down; the log (Log page, saved at once) of that session.
-
-- **Q116. Topple!: stars on a more detailed, scrollable map** (2026-11-16,
-  developer; new worlds come later, as a separate release). Agreed in
-  talk, before any mockup: **stars per scene by balls used** (3 balls: 3
-  stars; 4: 2; 5: 1; a lost scene: 0); **best ever for the slot** (a done
-  level started again has new scenes, so a star belongs to "level N, scene
-  M", and replaying can only raise it); **a separate set of stars per
-  difficulty** (the map shows the difficulty being played); **each level
-  expands in place on the map into its 5 scene slots with their stars**,
-  with totals per level, and the map scrolls; **games kept from before
-  start at 0 stars** (developer: only matters to people who played before,
-  "might only be me"). To do: a map mockup to click in the app, then
-  build. Mockup v4 agreed (2026-11-16); built, not yet published (see "Q116 built"); levels unlock per difficulty, the faces screen's picker is removed.
-
-- **Q117. Topple!: the map as a scrolling road (not cards)** (2026-11-16,
-  developer, after trying 10.24: the stars work as planned, but "the map no
-  longer looks like a map ... mixing scorecard, navigation, and game settings,
-  and during game play the button still says map"). Agreed in talk, no mockup
-  yet (two static pictures were looked at: A, a row per level, and B, one long
-  winding path; the developer chose **B**): **difficulty back on the setup
-  page** (the faces screen), each difficulty "a different game"; **the map is
-  navigation with the stars on the scenes**: one winding road of 25 scenes
-  (5 levels of 5), each a circle (number, ✔ won, 🔒 locked) with its 3 stars
-  under it, grey until won; **no totals, no "out of"**, no level or difficulty
-  bar; level banners on the road give only the level's name and sign; a small
-  **read-only label** says which difficulty the map shows (no changing or
-  comparing difficulties there); **the map scrolls smoothly** (no jump aid) and
-  shows everything at once only if it fits (nodes at least 44 px to touch);
-  it **opens scrolled to the scene last played**, marked with your face; the
-  button during play says Map. **Winning a scene moves you to the next scene on
-  the road** (the face walks there), also when it is an old scene replayed (the
-  next one may be already won). **Lock depends on the furthest scene reached**;
-  a replay never relocks anything. **Default navigation follows the last scene
-  played** (Carry on and where the map opens); the player can go anywhere
-  unlocked by hand, which doesn't change the default. A lost last heart still
-  goes back to scene 1 of the level; the stars stay. Each region may get its
-  own colours (park green, sand, snow, night). Built the same evening, **no mockup**
-  (the developer, who was leaving the desktop for the night: "I want to see
-  these ideas on my tablet and phone"), see "Q117 built". Replaces the 10.24
-  cards that open in place.
-
-- **Q118. Topple!: Try again for more stars on the win card** (2026-11-17,
-  developer, after liking the 10.25 map: "when you complete a scene and you get
-  less than 3 stars, it is natural to want to try that scene again ... it would
-  also be nice to have an option right from the screen that tells you the scene
-  is complete"). Label chosen by the developer: "Try again for more stars".
-  Built, not yet published (see "Q118 built").
-
-- **Q119. Topple!: a second world** (2026-11-17, developer). Agreed in talk:
-  the 25 scenes stay; the map extends so travel between worlds is simple; a
-  world opens once the previous ones are done; same shape (5 levels of 5,
-  difficulties, stars); scene 5 of each level harder. Direction not chosen:
-  [Topple New Worlds](https://claude.ai/artifact/WunSJ1qzQBdVKNWEbgPw1j)
-  mockup v1 (private) has two playable samples to compare, A a toy-sized
-  bedroom with bounce shots, B a moon base with drops from a passing lander
-  (see "Q119 mockup v1"). **The developer chose the moon base** (v1: "I like
-  the moon base best"); v2 fixes its aim and its background buildings (see
-  "Q119 mockup v2"). The toy house rejected; v3 steers the lander nearer or
-  farther (see "Q119 mockup v3"). v3's steering liked, fine for Normal; a
-  second control to move or turn the lander raised (see "Q119: v3 liked; a
-  second control"); v4 has both forms (A turn button, B fly it yourself)
-  and keys to try them with a mouse (see "Q119 mockup v4"). A chosen, B
-  rejected; v5 showed the aim always; v6 back to hold to aim, the ring and
-  lit block only, no dots (see "Q119 mockup v6"). **Built: the moon base,
-  levels 6-10, release 11.0** (see "Q119 built"); for the developer to play.
 
 ## Proposed additions to the standards skill
 
@@ -731,6 +303,450 @@ tints".)
 on 2026-10-08; see "Sound sampler v1; face names agreed".)
 
 ## Resolved
+
+- **Q139. Topple!: a more realistic look; a Topple Lab apart** (2026-11-20, developer:
+  "our games so far look much more like low budget cartoons", asking for a plan with CC0
+  assets, under about 30 MB added, still offline). What's there: three.js r160, no tone
+  mapping; levels 2-4 already in Poly Haven photo surfaces (512 px) and 360° skies, but
+  the skies are the tonemapped JPGs (no real HDR light); the park, the moon and the props
+  drawn in code. sw.js downloads every file again at each release (9.5 MB today). Plan
+  (see "A more realistic look: the plan"): (1) tone mapping and the lights retuned, 0 MB;
+  (2) real HDR light, a 1K HDRI per photo sky, ~6-8 MB; (3) the park and the moon in photo
+  surfaces; (4) Poly Haven models for the props; (5) 1K surfaces up close; (6) a release
+  downloads only the files that changed, 0 MB. **Developer:** the drastic steps apart from
+  the live games: **Topple Lab**, a copy of Topple! in `topple-lab/`, installable as its
+  own app with its own offline files (agreed over a new repo, which would share
+  `donpark2000.github.io`'s storage all the same); the moon's sounds (Q121) in the lab.
+  **"yes, start with 11.6 then the lab":** 11.6 = changes 6, 1 and 2 on the site; then the
+  lab with 3-5 and the sounds. After tone mapping tried as a wash, **"yes, publish 11.6
+  with change 6, then start the lab"**: 11.6 = change 6 only (live); 1 and 2 to the lab.
+  **Lab setup, developer 2026-11-20:** (a) "Separate web site and separate downloadable
+  PWA": not on the home page, reached by its own address (`…/Web-Games/topple-lab/`), its
+  own install. (b) Copy only the files the lab changes (the rest imported from `../src/`):
+  "up to you … as long as there is no risk of accidentally corrupting the current game".
+  Guards to build with it, each with a test: the lab never edits a main-site file (it
+  copies first); its saves under `web-games-topple-lab-…`, none of Topple!'s names; its
+  offline caches under their own prefix, not `lets-play-`, and each app's clean-up of old
+  copies touches only its own (both apps share `donpark2000.github.io`'s storage).
+  **Lab set up (2026-11-20, "Topple Lab set up"), not published.** Numbering decided
+  (developer, 2026-11-20: "Own lab numbers"): the lab's releases are 0.x, tagged
+  `lab-vX.Y`, and a lab-only publish leaves the site's release as it was
+  (`node tools/release.js lab`). Next: publish lab 0.1; then changes 1-5 and the sounds, in
+  the lab. **Lab 0.1 and 0.2 published** (0.2: the park in photos). **2026-11-21:**
+  developer on 0.2's park: far trees and sky good, the lawn and stripes "does not look like
+  grass at all"; the photo's own field as the ground built in the lab and shown in
+  pictures (see "Lab 0.2's park judged" and "The park on the photo's own field").
+  Developer: "Yes, today's sun" (the park's own, over the photo's low one): **lab 0.3
+  published**. The bush: 0.4 (judged good on the tablet). **2026-11-22: levels 2-10 in one
+  unattended session** (developer: "just publish it when you are done"; "Yes to both" to the
+  downloads and the publishing): **lab 0.6 (level 2), 0.7 (3), 0.8 (4), 0.9 (5), 0.10 (the moon)
+  published**. To try on the tablet and the iPhone; then the moon's sounds (Q121).
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the lab's looks (levels 1-5, the moon) moved into the site in 11.9; the lab retired.
+
+- **Q136. Topple!: cannon-es stops reporting touches once its body ids are large**
+  (numbered Q135 until 2026-11-19, a number already taken by the stars question; 2026-11-18, found measuring Q130 mockup v2.3). cannon-es keys each touching pair as
+  `i << 16 | j` from its bodies' ids (`cannon-es.js` `OverlapKeeper.getKey`), and the id
+  counter (`Body.idCounter`) is global, counting every body a page or process ever makes.
+  Measured (scratch `idcounter-check.mjs`, one moon scene, one ball dropped beside a
+  block, `beginContact` counted): ids from 0, 1000 or 30000: 32 events, the ball's 5;
+  from 33000: 22, the ball's 5; from 66000 or 70000: 22, **the ball's 0**. What uses it:
+  the moon world (`topple-moon-world.js`: the first ball touch wakes every block; the hit
+  sounds), the blast ball's "goes off where it first touches" (mockup), and any tool run
+  long enough (the star tool's `--miss` runs; Q132's list may be off on the moon). The
+  game: the moon world lives for the page, so past ~33k bodies made in one page load
+  (hundreds of scenes; an installed app left open for days) some moon touches are lost,
+  past ~65k the ball's all are. **Proposed fix (in the blast ball's build):** each world
+  gets a key that can't overflow (its `bodyOverlapKeeper` and `shapeOverlapKeeper`
+  `getKey` replaced, numbers not bit shifts), with a test: a world made after the counter
+  is past 70000 still reports the ball's touches. Then the star tool run again, to see if
+  Q132's moon list changes. **To ask:** OK to fold this into the build?
+  **Developer (2026-11-19): "yes fold in the Q136 fix".** **Built, not published:**
+  `src/core/cannon-keys.js` (both keepers' keys and their unpacking), tested; the star
+  tool run again: Q132's park list the same, the moon's longer (Solar Farm's challenges
+  on Normal too, Mining Site's scene 3 on Normal and Harder). See "The blast ball built".
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the overflow-proof keys (`src/core/cannon-keys.js`) published in 11.4 with the blast ball.
+
+- **Q134. Topple!: the map opens with the current scene in view** (2026-11-18,
+  developer: "when I open the map it would be nice to position it so my current scene
+  is in view"). `showMap` already scrolls the scene last played (`n<level>_<scene>`)
+  to the middle (to where the face was when it is about to walk), so some way of
+  opening it misses: to find which (Play! / Carry on on the setup screen, Map in play,
+  after a card, a reload, a phone or tablet) and why, then fix with a test. **To ask:**
+  which way it was opened and on which device, if it isn't found by trying them.
+  **Developer (2026-11-18):** the installed web app on the desktop; "I don't remember
+  exact circumstances but once when I opened the map, I noticed my current level was
+  off screen. Maybe I had scrolled it earlier and it remember 'last position'? I think
+  your current scene should always be visible when you open map."
+  **Found and built (2026-11-18, not published):** the face's walk from a far place
+  scrolled to where it started; see "Q134 found and fixed". **Published: release 11.3**
+  (2026-11-18); to try on the installed app.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.3; not seen again.
+
+- **Q132. Topple!: can every scene of both worlds be won with 3 stars?** (2026-11-18,
+  developer: "After I play the blast ball on a real device I might [want] to review all
+  previous scenes of all levels in both worlds to see if any others are impossible to
+  score 3 stars with."). Claude's proposal: a tool first, the developer's play after.
+  Scenes are dealt from a seed, so "every scene" is many deals of 50 slots on 3
+  difficulties, too many to play by hand. The moon test player plays like a good
+  player already. The park's throws at random, so it would need a good-player mode
+  (aim at each structure, as the moon's steers to one). The tool lists the slots that
+  can't be won in 3 balls (the "par" agreed in Q130, kept out of sight), and the
+  developer plays only those. **To ask:** OK to build that tool before the review?
+  **Developer (2026-11-18): "sure - build a tool".** **Built (2026-11-18):
+  `tools/topple-stars.js`**; see "Q132 built". Judged a little off, 61 of 750 scenes not
+  won in 3: the park's Ice Castle, Star Light's candles and Star Palace, Hardest's
+  spread-out mixes (levels 3-5); the moon's Mining Site and Launch Pad challenges, and
+  Solar Farm's on Hardest. **To do:** the developer plays a few to confirm, then the fix
+  for each (the blast ball, Q130, or easing the scene).
+  **Developer (2026-11-18):** "I have already done this and had the feeling before that 3
+  ball clearing was impossible, but I never recorded the exact scenes ... we can proceed
+  with a fix. I prefer blast ball over easier scenes. One of our struggles was to make
+  scenes harder. But they also have to be winnable. The blast balls lend a new dimension
+  to game play that should help with both objectives." **Agreed: the blast ball, in
+  both worlds; no scene eased.** Carried on in Q130.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the star tool built; the scenes out of reach got the blast ball (Q130), 11.4.
+
+- **Q131. Topple!: the moon's target light always on; Space drops at once** (2026-11-18,
+  developer: "I'm wondering if the target light should always just be on. On a desktop
+  where we are using keyboard mappings it feels more natural for me to use the space bar
+  down event to drop the ball rather than separating space bar down and up events to
+  mean different things."). 11.0-11.1 (mockup v6, "hold to aim"): the ring shows only
+  while 👆 or Space is held; letting go drops. Proposed: the ring always shown; Space
+  pressed drops at once; ↑ ↓ steer and ← → turn as now. **To ask:** how a finger drops
+  on a touch screen once holding isn't aiming.
+  **Developer (2026-11-18):** "I see no problem with touch screen devices. You still use
+  the finger to aim (fore and aft)." Read as: **touch as now** (hold 👆, drag to steer,
+  let go to drop), only the ring always shown; **keys:** Space down drops.
+  **Confirmed (developer, 2026-11-18):** "Target light is always on but the finger still
+  moves the aiming forward or backward and release of the finger releases the ball."
+  **Built, not published (11.2):** see "11.2 built".
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.2.
+
+- **Q130. Topple!: 3 stars out of reach in some moon scenes** (2026-11-18, developer:
+  "some of the higher levels of the moon world presented targets that could not
+  possibly be all hit with 3 balls ... if there are 4 target structures far enough
+  apart that one falling can not hit another, there is no way to clear them all with 3
+  balls. That seems unfair."; ideas: a free ball after 3 structures down with 3 balls,
+  or a power-up target that gives extra balls). 3 stars = a scene won in 3 balls or
+  fewer (5 balls a scene). **Measured** (scratch `moon-s5.mjs`, the moon test player on
+  Normal, 20 deals of scenes 4 and 5 of each level, seeds 5000 + d × 104729): the
+  4-structure scenes (Mining Site's two challenges, Launch Pad's second) were won in 3
+  balls **0 times in 28**; Solar Farm's challenges (3 structures, one a 6-panel stand)
+  **0 in 20**; Crater Rim scene 4 with 3 structures 0 in 3; the other scenes 4-5 mostly
+  in 3 (Landing Zone's challenges 13/20, Crater Rim's 15/20, Mining Site scene 4
+  15/19). So it isn't only 4 structures: a big one can take 2 balls too. The park not
+  measured (its test player throws at random, not like a good player). Claude's
+  suggestion, besides the developer's two: **a "par" for each scene** (the balls a good
+  player needs, measured by the test player and written by a tool, as the offline list
+  is): 3 stars at par, 2 at par + 1, 1 above that; nothing new on screen. **To choose.**
+  **Developer (2026-11-18):** "the par idea is too sophisticated for kids. Power ups and
+  extra balls are something I expect they understand much better. You could still use
+  the concept in your calculation of stars so that, for example, if you get an extra
+  ball (or balls) and clear the scene with more than 3 balls, it could still count as 3
+  stars." **Agreed:** extra balls won in play (power-ups); stars count only your own
+  balls (balls used less extra balls won: 3 or fewer is 3 stars); par stays behind the
+  scenes, to check every scene can be won in 3 of your own balls.
+  Claude then proposed a power-up floating above the structures, popped by a ball
+  passing through it (+1 ball, the ball carrying on), only in scenes that need it.
+  **Developer (2026-11-18):** "A power up is OK but if it costs a ball to get a ball it
+  is useless. So it has to give at least 2 balls or maybe a special ball that explodes
+  and can impact more than one target at once." **To choose:** +2 balls, or a blast
+  ball; mockup first. Also agreed: the taught list reset once so everyone sees the new
+  tutorials (Q129). **Developer: "Blast ball, mockup first, then go ahead with 11.2."**
+  **Mockup v1 published** (2026-11-18, https://claude.ai/artifact/McSTcmRbHsDo7V1ASu7d3h;
+  see "Q130 mockup v1"). To try: the look, the rule for winning it, the blast's size.
+  **Developer (2026-11-18), on mockup v1:** "The blast ball in the demo worked well, but
+  I have a feeling it is a bit too powerful. And what do you think of this - earning
+  the blast ball time out. If you don't get it after it appears (say within 3 passes of
+  the craft) it disappears." To try on a real device first.
+  Claude's thoughts: (1) **Size:** the blast is there so that 3 of your own balls can
+  clear 4 structures, so it needs to take **one** structure reliably and two only
+  sometimes. The sizes measured (r 3.2 kick 6: 1.60 a blast, 2 or more in 20 of 40)
+  were aimed higher than that. Measure for "at least 1 whole structure in about 9
+  blasts of 10, 2 in about 1 of 5" (r about 2.6-2.8). (2) **Time-out:** good. It adds
+  a "go for it now" choice. Fairness still holds, because a perfect player can still
+  get it. Needs a warning a child can see: the 💥 blinks on its last pass and fades.
+  A ball already falling when it goes still counts. **To ask:** is a pass one way
+  across, or there and back? Moon only (the park has no craft; there it could be "by
+  your 2nd ball")?
+  **Developer (2026-11-18):** "For Moon, time measured in passes of the craft is best. I
+  suggest 3. If we need blasts in Earth after we assess the scenes, a countdown timer is
+  better. Maybe 10 seconds?" **Agreed:** the moon: the 💥 goes after 3 passes of the
+  lander (a pass: one way across, the reading Claude will use unless told otherwise:
+  to confirm in the mockup); Earth, only if Q132 shows scenes that need it: a 10 s
+  countdown.
+  **Q132 (2026-11-18):** the park needs it too (Ice Castle, Star Light's candles and Star
+  Palace, Hardest's spread-out mixes: see "Q132 built"); the developer: the blast ball
+  over easier scenes, as it helps make scenes harder as well as winnable. **Next: mockup
+  v2**, with both worlds (the moon's 3 passes, the park's 10 s countdown) and the blast's
+  size measured with `tools/topple-stars.js`. **To ask:** the blast ball only in the
+  scenes the tool lists, or in more (every challenge, say), now that it's also a way to
+  make scenes harder?
+  **Developer (2026-11-18):** "I am leaning to only offering it the scenes that are
+  impossible to win otherwise. Having it appear too often detracts a bit from it being
+  'special' and another skill to learn." Claude agreed (easier to widen later than to
+  take back), with three points: (1) **by structure, not by deal**: the same structure
+  is won in 3 in some deals and not others (the spread-out mixes 2/3, 2/4), so the
+  rule is "these structures always offer it", kept as a list written by the tool with
+  a test that fails when it's stale; (2) it first shows in Frosty Times' challenge
+  (level 3), so its first meeting needs teaching (a line or a tutorial part, as the
+  worlds' tutorials); (3) its showing up tells the player "this one needs it", a fair
+  clue for children. **Agreed, leaning:** only those scenes, to confirm in the mockup.
+  **Mockup v2 published** (2026-11-18, version 2 of
+  https://claude.ai/artifact/McSTcmRbHsDo7V1ASu7d3h; see "Q130 mockup v2"): the game itself
+  with the blast ball in both worlds, only in the listed scenes, the 💥's clock (10 s; 3
+  passes), its first meeting taught, sized with the star tool (the moon r 1.8 m, the park
+  r 0.6 m: every listed deal won in 3 own balls judged a little off, 90 of 90). **To
+  try.** **To ask:** Star Light's candles and Star Palace are won with 1 own ball plus
+  the blast ball in every deal measured: too easy?
+  **Developer (2026-11-18), on v2:** "I like the idea of the time out to earn the blast
+  ball. But I don't like the idea that the blast ball itself, once earned, turns into a
+  normal ball." Read as the look (to confirm): v2 drew it red only while held; once
+  thrown or dropped it was drawn as the level's own ball. **v2.1:** red and glowing, with
+  a trail of sparks, all the way until it goes off; see "Q130 mockup v2.1".
+  **Developer (2026-11-18), on v2.1, Star Light's candles:** "The blast was too small. If
+  I earn the blast ball in scene 3 ... I have to hit one of the middle ones. If I then
+  place the blast ball between what is rest, it only seems to get one of stacks. Maybe I
+  am missing something in how I am supposed to use it?" Not missed: it went off where it
+  first touched, on the ground behind the gap. And: "The whole point of the blast ball is
+  to make '3 stars' possible. One thing to consider .... the target that earns the blast
+  ball does not have to show up at the beginning of the scene - it could show up part
+  way through game play." **v2.2:** the park's blast goes off near a block and reaches
+  whole stacks; the 💥 shows after your 2nd ball (a choice in the mockup); see "Q130
+  mockup v2.2".
+  **Developer (2026-11-18), on v2.2:** "timing is good. I like the blast ball option
+  appearing part way through the scene. But if it does not appear for the first ball, it
+  is only useful if it has enough power to hit remaining targets after it is earned. That
+  does not seem to be the case. This implies the power has to be dynamic and dependent on
+  when it appears in the game play and what is left to hit." Agreed; "go ahead with
+  v2.3". **v2.3 published** (version 6 of the same page): the blast's reach set where it
+  goes off by the blocks still standing: if it catches one, it reaches them all; the 💥
+  after your 2nd ball in both worlds by default (measured: the moon after the 1st was
+  then won in 2). See "Q130 mockup v2.3". **To try.**
+  **Developer (2026-11-18), trying it:** "I never saw a blast ball appear"; they played
+  only "the first scene presented to me called Launch pad", saw no version on the page,
+  and found the chat's steps hidden while the mockup is open: "We need a better way."
+  **Version 7:** the steps, a guide line, a record kept by the page and a card of
+  questions built into the mockup, saved where Claude reads them; see "Q130 mockup v2.3:
+  the tests built in". **To try.**
+  **Tried (2026-11-19):** 4 reports, all won with 3 stars; every answer "clear: Yes, size:
+  About right, time: Enough"; the developer was confused by the stars (the blast ball
+  didn't count as a ball). See "Q130 mockup v2.3: the developer's reports".
+  **Decided (developer, 2026-11-19):** "I like your suggestion": the blast ball stays free
+  (stars count your own balls) and play shows it: the tally and the end screen mark it as
+  free, e.g. "3 balls + 💥 free = 3 stars".
+  **Built in the game (2026-11-19, not published):** as v2.3, shown as free, the list of
+  scenes written by the star tool (12 structures; the moon's on all three difficulties),
+  the 💥 shown 5 s after the ball at most even if something still moves. See "The blast
+  ball built". **To try** once published.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the blast ball published in 11.4.
+
+- **Q129. Topple!: tutorials bare, in parts, launched on entering a world** (2026-11-18,
+  developer, trying 11.1): "The How To Drop tutorial does not address changing the
+  direction of the craft. In general the tutorials should be bare bones scenes with no
+  distractions like complex targets and landscapes - it should just focus on the
+  mechanics of aiming. ... test learning of a couple of differently placed objects (but
+  not on one scene - clear one and a second appears) so that initially you just learn
+  how to release a ball, and then you have to be able to change the angle or depth. Each
+  part of the tutorial and end with a 'next' or 'skip'. I don't think tutorials should
+  appear on the map. They should just launch automatically when to enter a world."
+  (11.1's moon tutorial has a step "Tap ⇄ to turn the lander round", one line among
+  five, with no target that needs it; its scene is Landing Zone scene 1 with the moon's
+  landscape; the park's is level 1 scene 1, trees and all.) Claude's proposal: flat
+  ground and sky only, one plain block (or a short stack) per part; the park: (1) a block
+  straight ahead: just drag and let go, (2) a block off to one side: aim left/right,
+  (3) a block farther away: more power; the moon: (1) a block on the lander's line:
+  hold and let go, (2) a block nearer or farther: steer, (3) a block behind the ring:
+  ⇄. Each part ends with **Next** (and Skip, which ends the tutorial); the map loses
+  the tutorial button. **To ask:** shown once a device (as now), or every time a game
+  enters the world (so a second child on the same device gets it after Start again)?
+  Does Skip end the whole tutorial or just the part?
+  **Developer (2026-11-18):** "once per device the first time you enter the first level
+  of a world you have never played before. Skip means end the tutorial and proceed to
+  game play on scene 1 of level 1." **Agreed:** once a device; Skip ends it and starts
+  the world's level 1 scene 1; no tutorial on the map.
+  **Built, not published (11.2):** see "11.2 built".
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.2.
+
+- **Q128. Topple!: the next world closed off on the map** (2026-11-18, developer,
+  trying 11.1: "I don't think the map conveys the opening up of access to new worlds
+  enough. Maybe at the end of a world there is just a gate or barrier on the map that
+  only opens up and exposes new levels once you complete another world."). 11.1 shows
+  the moon's gate ("🔒 Finish Earth to fly to the moon") with all its levels on the
+  road below, locked. Claude's proposal: the road ends at a closed barrier with the
+  next world's name and sign only, nothing past it; once the world before is done, the
+  next time the map shows, the barrier opens (a short animation the first time) and the
+  road beyond rolls out. **To ask:** anything visible past the barrier (nothing, or a
+  hint such as the moon in the sky)? Mockup first?
+  **Developer (2026-11-18):** "a teaser is OK but don't show the levels. When a
+  previous world is won and you move to the next world, a view of the map with an
+  animation of the gate opening or barrier coming down, showing the new levels would be
+  cool, and the aiming tutorial should just launch automatically when you enter the
+  first level of a world that you have never played before." **Agreed:** past the
+  barrier a teaser only, no levels; on winning a world, the map with the barrier
+  opening and the new road showing; the tutorial on entering that world's first level
+  (Q129). **Built, not published (11.2):** see "11.2 built".
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.2.
+
+- **Q126. Topple!: ⇄ sends the ring racing** (2026-11-17, developer, 11.0 on the
+  tablet): "The control to make the ship change direction 'worked' on my tablet but
+  was unusable. Any time I hit it, the target aiming light did not just change
+  direction - it changed speed and became really fast. So I ended up not using it
+  and just waiting for the ship to go back and forth on its own."
+  **Why (measured, core sums):** the ball keeps the lander's speed, so the ring is
+  speed × the 2.09 s fall ahead of the lander (2.1 m at 1 m/s). Turning flips that
+  lead to the other side: the ring travels 4.2 m during ⇄'s 0.67 s turn, **peaking
+  at 7.3 m/s** (7.6 on Harder, 8.0 on Hardest), against 1.0 m/s in straight flight.
+  The turn at the ends does the same more slowly (5.2 m in 3 s, peak 3.1 m/s), which
+  is why waiting felt better. Not a bug in the code: what the sums give.
+  **Options (to choose):** (a) **the ball falls straight down under the lander**
+  (no forward speed): the ring right under the lander, turns calm (the ring moves
+  only as the lander does), the timing simply being over the block; the lead could
+  come back as a Harder lever. (b) Keep the lead, make every turn slow enough that
+  the ring never races (about 3 s a turn at 1.5 m/s): ⇄ slower to act. (c) Keep the
+  lead, ⇄ stops the lander, then it sets off the other way (the ring still sweeps
+  back 2.1 m as it stops). Claude's lean: (a).
+  **Developer:** "I don't like a - that just defies physics. I think I would need to
+  see a mock up of b and c to decide. ... the metaphor seems to be 'dropped' implying
+  the speed and direction is influenced by the motion of the ship. In which case,
+  nothing should change super fast and **the target light should never move faster
+  than the ship in the air**." **(a) rejected.** Claude then found **(d) a turn led by
+  the ring**: the ring slows and reverses at a steady rate, and the lander's speed
+  follows so the ring stays true (ring = x + vx × 2.09 s, so the lander's pull is
+  (ring speed − vx) / 2.09). Simulated (scratch, the same sums): the ring reversing in
+  0.67 s or 1 s never goes over 1.0 m/s, the lander never over 1.0 m/s, its pull at
+  most 0.8 m/s²; the lander drifts on 1.0-1.1 m past the turn and takes about 8 s to
+  be back to 95% of its speed the other way (the ring at full speed the whole time).
+  The same could replace the turn at the ends. **Next: a mockup of (b), (c) and (d)**
+  side by side, for the developer to try (keys and, if possible, the tablet).
+  **Developer (2026-11-18, trying 11.1):** "When the ship goes back and forth on its
+  own, the target light moves at a constant speed. When I change direction the target
+  light moves too fast to be usable ... If I use the change direction, the speed of
+  the target light should not change." That is (d) with the reversal made instant:
+  **the ring just goes the other way at the same speed**, the lander swinging round
+  behind it. **Simulated** (scratch `flip.mjs`, ring = x + vx × 2.09 s, the ring's
+  speed flipped at once): ring always 1.0 m/s; the lander's pull at most 0.96 m/s², it
+  drifts on 0.64 m past the turn and is back to 95% of its speed after 7.7 s (at 1.5
+  m/s: 1.44 m/s², 0.96 m, 7.7 s). The turn at the ends could do the same, so the ring
+  only ever sweeps at one speed. **To ask:** build it straight away, or a mockup first?
+  **Developer (2026-11-18):** "not sure what that was. As I keep opening new sessions, I
+  lose visibility of old questions." (The question's few words, "The moon's turn", were
+  not enough: restate what each Q is about in a full sentence.) No mockup asked for;
+  Claude to build the instant turn, the ring keeping its speed, with Q131.
+  **Built, not published (11.2):** see "11.2 built".
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the ring keeping its speed through a turn, published in 11.2.
+
+- **Q124. Topple!: a world's launch screen, a mini interactive tutorial** (2026-11-17,
+  developer: "aiming and shooting is an important distinguishing feature between
+  worlds and for consistency within a world. So I am thinking about a 'world
+  launching' screen that is not part of game play or scoring but explains the aiming
+  and firing controls for the world you are about to enter. A mini interactive
+  tutorial."). Claude's proposal: a practice scene (one easy structure, no balls
+  counted, nothing kept), steps that wait for you to do each thing ("Hold 👆", "Drag
+  up", "Let go", "Tap ⇄"), Skip; shown on entering a world the first time, and
+  again from a button on the map. Asked: first time only (plus the button) or every
+  time; one for the park's slingshot too. **Developer: "yes"** (2026-11-17): **the
+  park gets one too.** Read as agreeing to the proposal (the first time, then from a
+  button on the map); **to confirm**, as the question was either/or. **Developer
+  (2026-11-17): "2) first time plus button"**, and: "Add the notion of the 'world start
+  aiming tutorial' before beginning the first scene of any world (including the first 5
+  levels we built)." **Built, not published** (see "Q122-Q124 built").
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.1 (bare, in parts: 11.2).
+
+- **Q123. Topple!: the pad's show at every scene's start is annoying** (2026-11-17,
+  developer: "the 'helpful hint' at the beginning of each scene showing how to use
+  the launch pad"). Claude's proposal: drop it once Q124 teaches each world's
+  controls. **Developer (2026-11-17): "remove the existing 'aiming tip' that starts at
+  the beginning of each scene in our first 'world'"**, with the world tutorial (Q124).
+  **Built, not published:** the show plays only in the park's tutorial now; the hint's
+  one line ("Drag from 👆, then let go") stays. To ask: should that line go too?
+  **Developer (2026-11-18): "yes - drop it."** **Built, not published (11.2):** see "11.2 built".
+  Asked then whether its line after a drag too short to throw should go too:
+  **"Drop it"** (2026-11-18): gone, the line only says a scene did not load.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.1 (the hint's line gone: 11.2).
+
+- **Q122. Topple!: the map shows worlds** (2026-11-17, developer, first try of
+  11.0): "The map makes no distinction between the 'worlds' concept. In fact it just
+  keeps naming the scenes sequentially. I think there should be a more dramatic
+  separation, and within a 'world' scenes should always be numbered from 1 to 5."
+  (11.0: one road, levels 1-10, the moon's in dark bands; the HUD says "6 · Landing
+  Zone"; each level's circles are 1-5.) Asked: does "numbered 1 to 5" mean the
+  levels within a world (Moon 1-5); one road with a big break between worlds, or a
+  map of its own per world? **Developer: "yes"** (2026-11-17): **levels numbered 1-5
+  within each world.** The road question was either/or (Claude leaned to one road
+  with a dramatic break): **to confirm** which. **Developer (2026-11-17): "1) yes"**:
+  **one road with a dramatic break between worlds.** Asked to build it ("Distinguish
+  'worlds' on the map"). **Built, not published** (see "Q122-Q124 built").
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 11.1.
+
+- **Q119. Topple!: a second world** (2026-11-17, developer). Agreed in talk:
+  the 25 scenes stay; the map extends so travel between worlds is simple; a
+  world opens once the previous ones are done; same shape (5 levels of 5,
+  difficulties, stars); scene 5 of each level harder. Direction not chosen:
+  [Topple New Worlds](https://claude.ai/artifact/WunSJ1qzQBdVKNWEbgPw1j)
+  mockup v1 (private) has two playable samples to compare, A a toy-sized
+  bedroom with bounce shots, B a moon base with drops from a passing lander
+  (see "Q119 mockup v1"). **The developer chose the moon base** (v1: "I like
+  the moon base best"); v2 fixes its aim and its background buildings (see
+  "Q119 mockup v2"). The toy house rejected; v3 steers the lander nearer or
+  farther (see "Q119 mockup v3"). v3's steering liked, fine for Normal; a
+  second control to move or turn the lander raised (see "Q119: v3 liked; a
+  second control"); v4 has both forms (A turn button, B fly it yourself)
+  and keys to try them with a mouse (see "Q119 mockup v4"). A chosen, B
+  rejected; v5 showed the aim always; v6 back to hold to aim, the ring and
+  lit block only, no dots (see "Q119 mockup v6"). **Built: the moon base,
+  levels 6-10, release 11.0** (see "Q119 built"); for the developer to play.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): the moon base published in 11.0.
+
+- **Q118. Topple!: Try again for more stars on the win card** (2026-11-17,
+  developer, after liking the 10.25 map: "when you complete a scene and you get
+  less than 3 stars, it is natural to want to try that scene again ... it would
+  also be nice to have an option right from the screen that tells you the scene
+  is complete"). Label chosen by the developer: "Try again for more stars".
+  Built, not yet published (see "Q118 built").
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 10.26.
+
+- **Q117. Topple!: the map as a scrolling road (not cards)** (2026-11-16,
+  developer, after trying 10.24: the stars work as planned, but "the map no
+  longer looks like a map ... mixing scorecard, navigation, and game settings,
+  and during game play the button still says map"). Agreed in talk, no mockup
+  yet (two static pictures were looked at: A, a row per level, and B, one long
+  winding path; the developer chose **B**): **difficulty back on the setup
+  page** (the faces screen), each difficulty "a different game"; **the map is
+  navigation with the stars on the scenes**: one winding road of 25 scenes
+  (5 levels of 5), each a circle (number, ✔ won, 🔒 locked) with its 3 stars
+  under it, grey until won; **no totals, no "out of"**, no level or difficulty
+  bar; level banners on the road give only the level's name and sign; a small
+  **read-only label** says which difficulty the map shows (no changing or
+  comparing difficulties there); **the map scrolls smoothly** (no jump aid) and
+  shows everything at once only if it fits (nodes at least 44 px to touch);
+  it **opens scrolled to the scene last played**, marked with your face; the
+  button during play says Map. **Winning a scene moves you to the next scene on
+  the road** (the face walks there), also when it is an old scene replayed (the
+  next one may be already won). **Lock depends on the furthest scene reached**;
+  a replay never relocks anything. **Default navigation follows the last scene
+  played** (Carry on and where the map opens); the player can go anywhere
+  unlocked by hand, which doesn't change the default. A lost last heart still
+  goes back to scene 1 of the level; the stars stay. Each region may get its
+  own colours (park green, sand, snow, night). Built the same evening, **no mockup**
+  (the developer, who was leaving the desktop for the night: "I want to see
+  these ideas on my tablet and phone"), see "Q117 built". Replaces the 10.24
+  cards that open in place.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 10.25.
+
+- **Q116. Topple!: stars on a more detailed, scrollable map** (2026-11-16,
+  developer; new worlds come later, as a separate release). Agreed in
+  talk, before any mockup: **stars per scene by balls used** (3 balls: 3
+  stars; 4: 2; 5: 1; a lost scene: 0); **best ever for the slot** (a done
+  level started again has new scenes, so a star belongs to "level N, scene
+  M", and replaying can only raise it); **a separate set of stars per
+  difficulty** (the map shows the difficulty being played); **each level
+  expands in place on the map into its 5 scene slots with their stars**,
+  with totals per level, and the map scrolls; **games kept from before
+  start at 0 stars** (developer: only matters to people who played before,
+  "might only be me"). To do: a map mockup to click in the app, then
+  build. Mockup v4 agreed (2026-11-16); built, not yet published (see "Q116 built"); levels unlock per difficulty, the faces screen's picker is removed.
+  **Resolved 2026-12-15, developer** ("Yes - move them": built and published, nothing open): published in 10.24 (the road map: 10.25).
 
 - **Q145. The retired Topple Lab on the devices** (2026-12-15): an installed lab should pick up its
   new sw.js on its next open, clear its offline copies and saves, and show "Topple Lab has moved"
