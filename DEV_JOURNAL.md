@@ -27517,3 +27517,12 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
 - **Decided (developer): "Yes, merge"** (b): "Suspect the check before the thing checked" merges into "Classify a difference before fighting it", as worded in the session.
 - **Decided (developer): "Yes, shorten it"** (c): "Match the model and effort to the work" shortened to about 8 lines, as worded in the session.
 - **Decided (developer): "Yes, fold it in"** (d): "Trim it once an area is stable" becomes a clause of "Build it in before it's needed": trim the noisy parts once an area is stable; keep the log.
+- **Applied** (ai-dev-practices fc3c1eb, pushed): SKILL.md 312 to 253 lines; WEB-UI.md 47 lines
+  (the five web/UI rules, with their evidence); REGISTER.md takes section 8's rules for changing the
+  skill, an audits table, the moved rows, and the two merged rules as deprecated. Two things not
+  asked for, from the decisions: a register rule "a rule for one kind of project goes in WEB-UI.md"
+  (experimental), and the audit's 300 lines now counted per session (SKILL.md with WEB-UI.md in a
+  web project). The template's start step 1 and its shared-host slot name WEB-UI.md; so does this
+  repo's CLAUDE.md step 1. The zip is rebuilt (3 files); the developer imports it.
+- **Not done:** the two GP-200 web repos' CLAUDE.md files (their step 1; GP-200 & GP-50's
+  shared-host rule still says "In the standards skill, section 2").
