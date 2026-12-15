@@ -503,19 +503,6 @@ time, each tried before publishing:
 
 ## Proposed additions to the standards skill
 
-- **A temporary copy gets its end written down when it starts** (2026-12-15, "Site 11.9: the lab
-  moved in"): the Topple Lab was agreed as temporary ("in the end it replaces" the live game), but no
-  step or question held that end; three weeks later the developer found it still installed and the
-  live game still in the old look. Proposed: when a side copy, branch, flag or trial is started,
-  record the condition and step that ends it as an open question, so it comes up at each checkpoint.
-  To discuss: add, watch or drop.
-
-- **Check the reduced modes of a visual change, not only the full one** (2026-11-22, "The lab's
-  moon"): four lab releases went out with photographed models near black in the light drawing
-  that slow devices get; every picture had been taken in the full drawing. One address
-  parameter (`?drawing=light`) showed it. Would it help elsewhere? Any app with a low-power, dark,
-  high-contrast, offline or no-JavaScript mode.
-
 - **Check a setting as the platform reads it, not as it's written** (2026-11-22, "Q140: the
   lab and the site share one app id"): a test required the lab manifest's `"id": "./"` as
   "the lab's folder", but a browser reads an id from the site's origin, so two apps had one
@@ -616,6 +603,19 @@ time, each tried before publishing:
   `node --check` on every module. Generic: one check that every source
   file parses is cheap and covers the code no test imports. (Fits
   section 3, near "Prove every check can fail".)
+
+Earlier: (2026-12-15: "A temporary copy gets its end written down when it
+starts" and "Check the reduced modes of a visual change" merged into the skill as
+*experimental* clauses on "Keep an open-questions list" and "Make a slow device the
+bar", the first use of the developer's new rules for managing the skill: check a
+lesson against the rules already there, new rules start experimental, a register of
+each rule's record (`REGISTER.md`), audits as it grows (with each addition one or two
+older rules; all of them past 300 lines, where it now stands). ai-dev-practices commit
+eee3bc9, zip rebuilt for the developer to upload. Found on the way: the
+`~/.claude/skills` junction (Claude Code's way to the repo's file since 2026-11-17)
+still points at `Documents\ai-dev-practices`, gone since the 2026-12-13 move, so
+sessions have had the older upload, without the 2026-11-17 and 2026-12-14 changes.
+The 12 lessons still waiting above go through the new check at the next review.)
 
 Earlier: (2026-11-13: "Make a slow device the bar, and adapt to it
 from measurements" (from Q99; the developer asked how to record a lesson
