@@ -27446,7 +27446,10 @@ from `node tools/release.js notes`.
   look on Let's Play! (levels 2-5, the moon; Q141, Q142 carry over).
 - **To ask:** the proposed skill lesson ("A temporary copy gets its end written down when it
   starts") and the older one ("Check the reduced modes of a visual change"): add, watch or drop?
-  Purge `Web-Games-testing\2026-11-22_levels\` once the levels are judged?
+  **Purged 2026-12-15** (developer: "Yes to recycle bin"): `Web-Games-testing\2026-11-22_levels\`, 300
+  files, 128 MB (the screenshots, and Poly Haven's downloads: their list is in the 2026-11-22 entries),
+  to the Recycle Bin; the results are in this journal. The skill lessons: the developer first has
+  ideas on managing skills, to talk over.
 - **Next:** what the trial finds; the moon's sounds (Q121).
 - **Open questions:** Q145 (the lab: uninstall), Q141, Q142, Q139, Q136, Q134, Q130, Q121. Q143
   and Q144 resolved (11.9: the stars look good; the back door works with a mouse and on the iPhone).
