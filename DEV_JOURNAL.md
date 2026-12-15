@@ -27526,3 +27526,4 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
   repo's CLAUDE.md step 1. The zip is rebuilt (3 files); the developer imports it.
 - **Not done:** the two GP-200 web repos' CLAUDE.md files (their step 1; GP-200 & GP-50's
   shared-host rule still says "In the standards skill, section 2").
+- **Developer on the two additions:** (1) "WEB-UI.md is pretty specific": no other kind's rules go in it. The register rule reworded: a rule for one kind of project goes in that kind's own file (web/UI: WEB-UI.md only; another kind starts its own, with a pointer line in SKILL.md); ai-dev-practices, pushed, zip rebuilt. (2) "OK": the 300 lines counted per session stays.
