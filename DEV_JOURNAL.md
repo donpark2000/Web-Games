@@ -27513,3 +27513,4 @@ against the register's 'last helped'"), on ai-dev-practices 2ec2f7a: `SKILL.md` 
   clauses): the zip with eee3bc9 and 2ec2f7a isn't imported yet. One rebuilt zip after the audit
   covers all of it.
 - **Decided (developer): "Separate WEB-UI.md"** for the five web/UI rules.
+- **Decided (developer): "Yes, move them"** (a): section 8's rules for changing the skill go to REGISTER.md; SKILL.md keeps Log lessons, Review the list, Keep it short, and a pointer.
