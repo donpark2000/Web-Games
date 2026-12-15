@@ -503,12 +503,22 @@ time, each tried before publishing:
 
 ## Proposed additions to the standards skill
 
+None waiting. **Reviewed 2026-12-15 with the developer, one at a time** (each checked
+against the skill's rules first, the new section 8): of 15 waiting, 9 merged into existing
+rules as 8 *experimental* clauses (two earlier the same day: ai-dev-practices eee3bc9; six in
+the review: the next commit), 6 dropped, none a new rule. The skill passed 300 lines (312):
+its first full audit is due. The developer's view, raised in the review: the skill loads
+in every project, so its rules must hold for all of them; project rules stay in each
+project's CLAUDE.md, and the audit to consider rules that suit only a kind of project (web,
+UI). Each lesson below keeps its story and the decision.
+
 - **Check a setting as the platform reads it, not as it's written** (2026-11-22, "Q140: the
   lab and the site share one app id"): a test required the lab manifest's `"id": "./"` as
   "the lab's folder", but a browser reads an id from the site's origin, so two apps had one
   identity and one overwrote the other on a tablet. Asking the browser for its answer
   (DevTools `Page.getAppId`) showed it at once. Would it help elsewhere? Any config whose
   meaning another program works out (paths, ids, scopes).
+  **Decided 2026-12-15 (developer): merge as an experimental clause on "Trust running the real thing over reading about it": for a setting another program interprets (an id, a path, a scope), ask that program what it made of it.** To apply with the review's audit.
 
 - **Before saying where data is kept, read every layer between the code and the store**
   (2026-11-21, "The app's name and version in the log's page headings"): Claude told the
@@ -517,6 +527,7 @@ time, each tried before publishing:
   own. Found only when checking the browser's storage. Generic: a claim about where
   something is stored or shared needs the wrappers, proxies and start-up code checked
   too, or the store itself looked at.
+  **Decided 2026-12-15 (developer): drop: covered by "Trust running the real thing" and the clause decided above (ask the program what it made of it); the case went with the lab.** To apply with the review's audit.
 
 - **A page you step by hand keeps running between your steps** (2026-11-19, "The
   blast ball built"): checking the moon's 💥 in a visible browser pane, its 3-pass
@@ -525,6 +536,7 @@ time, each tried before publishing:
   call, it was exact (0.879 passes in 5 s, 0.879 expected). Generic: when driving a
   live page by hand, measure anything timed inside a single call (or stop its own
   loop), not across calls.
+  **Decided 2026-12-15 (developer): merge, together with "A page that isn't drawn may not be running", as one experimental clause on "Tests don't read the clock, even through a library": the same when driving a live page or device by hand: check how much time passed there (its own clock or frame count), and measure timed things within a single step. (Seen a third time 2026-12-15: a moon star due 5.75 game-s in took 43 real s in a slow pane.)** To apply with the review's audit.
 
 - **Don't take a listener off while its event is being sent** (2026-11-19, "The blast
   ball built"): the blast ball's listener took itself off as it fired; cannon-es sends
@@ -532,6 +544,7 @@ time, each tried before publishing:
   and the call would run past the list's end. Found reading the library before the
   first run. Generic: a handler that unsubscribes itself, or others, mid-dispatch is
   only safe where the library says so; otherwise mark it done and take it off later.
+  **Decided 2026-12-15 (developer): drop: a known programming pitfall, caught before it cost anything; below the bar (real time lost, or a change in how work is done elsewhere).** To apply with the review's audit.
 
 - **Same case, different result: look for what the run has built up** (2026-11-18,
   "Q130 mockup v2.3"): a measure gave 63 of 90 in a long run and 15 of 15 for the same
@@ -540,6 +553,7 @@ time, each tried before publishing:
   hold. Generic: when a case passes alone and fails in a long run (no clock involved),
   rerun it after the earlier work in the same process to find state that grows: a global
   counter, a cache, a pool.
+  **Decided 2026-12-15 (developer): merge as an experimental clause on "Isolate tests": when a case passes alone but fails in a long run, rerun it after the earlier work in the same process: a counter, cache or pool may have grown. (Also raised in this review: some rules suit only a kind of project (web, UI); the audit to consider marking them or moving them to a smaller web skill.)** To apply with the review's audit.
 
 - **Tune a help against both sides** (2026-11-18, "Q130 mockup v2"): the blast ball was
   sized as the smallest that made every listed scene winnable in 3 balls; measuring the
@@ -547,12 +561,14 @@ time, each tried before publishing:
   deal, at any size that kept the hardest one winnable. Generic: when sizing something
   meant to make a task possible (a power-up, a hint, a retry), measure that it isn't
   far more than needed as well as that it's enough.
+  **Decided 2026-12-15 (developer): drop: mainly game design (like "Tune by steps big enough to notice", dropped 2026-10-09); stays here.** To apply with the review's audit.
 
 - **A search that plays perfectly overstates what people can do** (2026-11-18, "Q132
   built"): a tool searching for the best drop cleared a 4-structure moon scene in 3
   with one pinpoint drop that took two structures; judging each pick also a little off
   needed 4, as the developer found by hand. Generic: when a tool checks that a task is
   fair or possible for people, judge each move by how it does slightly off as well.
+  **Decided 2026-12-15 (developer): drop: game design, as number 6; stays here for future levels.** To apply with the review's audit.
 
 - **Tests that read files as text must not depend on line endings** (2026-11-18, "Q134
   found and fixed"): two page tests matched `topple.js` with a `\n` inside the pattern;
@@ -560,6 +576,7 @@ time, each tried before publishing:
   as CRLF, which is what a fresh checkout on Windows (`core.autocrlf`) gives every file.
   Generic: normalise line ends where a test reads a file, and run the clean-room check
   on the OS the developer uses.
+  **Decided 2026-12-15 (developer): merge as a few experimental words in "Write tests for a machine you've never seen": ... no reliance on files that happen to exist, or on line endings (normalise them where a test reads a file as text).** To apply with the review's audit.
 
 - **Aim a follow-up at where a move ends, not where the thing is now** (2026-11-18,
   "Q134 found and fixed"): the map scrolled to the walking face 50 ms into its 0.9 s
@@ -567,6 +584,7 @@ time, each tried before publishing:
   the walk was long. Short walks hid it. Generic: when a view, sound or check follows
   an animation, use the animation's end position or wait for its end (see "Tie an
   effect to the event it follows").
+  **Decided 2026-12-15 (developer): drop: a case of "Tie an effect to the event it follows, not a timer that guesses it".** To apply with the review's audit.
 
 - **A page that isn't drawn may not be running** (2026-11-18, "11.2 built"): with the
   browser pane hidden, a game page got no animation frames, so its clock and physics
@@ -574,11 +592,13 @@ time, each tried before publishing:
   fell" was first read as a physics result (a ball resting on a tower's top). Generic:
   before trusting a result that needs time to pass in a page, check that time passed
   there (its own clock, or a frame count), or step it from a hook.
+  **Decided 2026-12-15 (developer): merged with "A page you step by hand keeps running between your steps" (see there).** To apply with the review's audit.
 
 - **Sort numbers as numbers** (2026-11-17, "Q119 built"): JavaScript's plain
   `.sort()` sorts as text, so level 10 came between 1 and 2; it never showed
   while every number was one digit. Generic: give a compare function whenever
   sorting numbers, and test with a count past 9.
+  **Decided 2026-12-15 (developer): drop: a known language pitfall; its general part (test with real data's range, past 9) is in "Check the end state, with representative data".** To apply with the review's audit.
 
 - **Look at the worst case of a generator, not its mean, and check a
   script's inputs agree** (2026-11-15, "Star Light's Hardest built"): a
@@ -593,6 +613,7 @@ time, each tried before publishing:
   the share over the limit, not only the mean; and when a result doesn't
   fit the design, suspect the script's own inputs first. (Fits section 4,
   with "Time one run before looping over many".)
+  **Decided 2026-12-15 (developer): (a) merge as an experimental clause on "Time one run before looping over many": report the worst run and the share over the limit, not only the average. (b) drop: covered by "Suspect the check before the thing checked".** To apply with the review's audit.
 
 - **Parse every module, including the ones only a browser runs**
   (2026-11-14, "Mockup v2"): tests that read a page's code as text, or
@@ -603,6 +624,7 @@ time, each tried before publishing:
   `node --check` on every module. Generic: one check that every source
   file parses is cheap and covers the code no test imports. (Fits
   section 3, near "Prove every check can fail".)
+  **Decided 2026-12-15 (developer): merge as an experimental clause on "One command, one pass/fail verdict": it at least parses (or compiles) every source file, including those no test loads.** To apply with the review's audit.
 
 Earlier: (2026-12-15: "A temporary copy gets its end written down when it
 starts" and "Check the reduced modes of a visual change" merged into the skill as
