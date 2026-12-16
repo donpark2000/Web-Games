@@ -27636,3 +27636,26 @@ tonight."** Built (all three proposed; Claude's sounds, synthesised in the page,
   instead, and `topple-moon.js` is back as it was.
 - Release 11.10: `node tools/offline.js` (version dcc70016b654, 281 files), RELEASES.md's notes,
   `node tools/release.js`: "Release 11.10 is ready". `npm test`: 823 of 823.
+
+## 2026-12-15: Site 11.10 published and live
+
+Developer: "build and publish the sounds". `main` fast-forwarded to b511ab2 and pushed; tag `v11.10`,
+the GitHub release from `node tools/release.js notes`.
+- **Live** (about 45 s after the push): github.io's `release.js` says 11.10, its `sw.js` version
+  dcc70016b654; `src/core/topple-moon-engine.js` 200. In the browser pane, live Topple!'s
+  `sounds.js` has `engineFor`, `thrust` and `clamp`, the hum's gain 0.1.
+- The localhost server (Claude's, 8123) stopped; no other `tools/serve.js` running.
+
+**Status (start here next session)**
+- **Live: site 11.10** (the lander's hum, ⇄'s puff, the drop's clamp). `block-game` = `main` plus
+  this entry.
+- **To try (developer), tonight on the phone and tablet (Q121):** a moon scene with the sound on: is
+  the hum heard on the phone's speaker, and too loud, too quiet or right; is it tiresome; the puff
+  on ⇄; the clunk as the ball drops. Then close Q121 or say what to change (the hum's loudness is
+  one number, `ENGINE.gain` in `src/ui/sounds.js`).
+- **Next:** with Q121 closed, Topple! is complete as agreed (developer: "It feels pretty complete to
+  me"). Then: an idea from DESIGN.md "Later" (Topple!'s Water world, Tubular Bells, a
+  chain-reaction level, several targets at different distances, a third world; Matching cards with
+  the developer's photos; Rock paper scissors' robot difficulty; Tin Can Alley's can values), a new
+  game, or a pause.
+- **Open questions:** Q121 (to try), Q127 and Q113 (parked).
