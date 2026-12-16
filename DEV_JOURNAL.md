@@ -27591,3 +27591,48 @@ time (always on, tiresome over many scenes). Or leave the sounds as they are and
 - **Live: site 11.9**, unchanged. `block-game` = `main` plus journal entries.
 - **Asked (developer):** the lander's sounds (Q121): add them (1-3, any of them), or close Q121 as is?
 - **Open questions:** Q139, Q136, Q134, Q130, Q121.
+
+## 2026-12-15: 16 published questions closed; the lander's sounds (site 11.10)
+
+Developer, on what's left after the sounds: "It feels pretty complete to me." The open list held 19
+questions, 16 of them built and published long since (Q116-Q119, Q122-Q124, Q126, Q128-Q132, Q134,
+Q136, Q139); developer: **"Yes - move them"**: each moved to Resolved with the release that carried
+it (journal 46f96c1). Left open: Q121 (the sounds, below), Q127 and Q113 (parked). (Claude first
+said 15: a miscount.)
+
+**Q121, developer: "build and publish the sounds. I will test them on my phone and tablet later
+tonight."** Built (all three proposed; Claude's sounds, synthesised in the page, nothing downloaded):
+- **The engine's hum** (`src/ui/sounds.js` `ENGINE`, `engineFor`, `sound.engine(level, lift)`): two
+  sawtooths at 70 Hz (one 1.3% sharp, a slow beat) through a 600 Hz lowpass, and looped noise in a
+  450 Hz band. Called every moon frame: level 1 while the scene is played, 0 once won or lost; lift
+  from `src/core/topple-moon-engine.js` `engineLift` (steered: still gliding to where it's steered,
+  1 from 0.6 m off; turning: its speed not yet the ring's, 1 as it turns, e^(-t/2.09 s) after),
+  raising its pitch 15%, its lowpass to 1100 Hz and its level 40%. **It fades by itself**: each call
+  schedules, on the audio clock, a fade to 0 0.35 s on, so frames that stop (a hidden page, the map)
+  leave no drone, with no timer; level 0 (off the moon, the setup screen, the scene over) or the
+  sound turned off stops its nodes. Logged: `engine on`, `engine off` (seconds).
+- **⇄'s puff** (`thrust`, played with each turn the player makes, not the turns at the ends) and
+  **the drop's clamp** (`clamp`, then the whoosh 0.06 s later; until now the whoosh alone).
+- **Measured** in the browser pane (OfflineAudioContext, through the game's 0.5 master; loudest 50 ms
+  RMS as SITE_GAIN's yardstick): the puff 0.038, the clamp 0.034, beside the owl 0.037, a clonk
+  0.045, the ball's thud 0.112. The hum at gain 0.05 was 0.0075 steady, far under everything, so
+  0.1: **0.015 steady, 0.023 lifted; through a 200 Hz highpass (a phone's speaker plays little
+  below that) 0.011 and 0.016.** Kept up for 1 s then left: 0.004 at 0.3-0.4 s after, 0 by 0.7 s.
+  **Not heard by ear** (nothing here can listen): the developer's phone and tablet tonight.
+- **In the pane** (level 6, Landing Zone, scene 1, by the page's hooks after a real click on Play!):
+  the log's `engine on` as the scene started, the turn and the drop, then `engine off {"s":24}` on
+  Map; no console errors.
+- **Tests:** `tests/sound.test.js` (the 33 sounds; the engine made at the first level, its fade
+  always scheduled and the old one cancelled, the same level not rescheduled within 0.1 s, level 0
+  and sound-off stopping its nodes, off/no Web Audio/NaN/a throwing context), `tests/topple-moon.test.js`
+  (the lift: 0 in straight flight, 1 as it turns, e^(-2/2.09) at 2 s, half at 0.3 m steered, no
+  NaN; the page's wiring). **Each check shown to fail:** six deliberate breaks (the hum not lifted,
+  no puff, the setup screen leaving the hum, no fade, sound-off keeping it, the lift doubled); the
+  last passed at first (the lift was only checked at its start, clamped to 1, and near 0), so the
+  2 s check was added, and then it failed.
+- **The blast list's fingerprint** (Q130) covers the whole text of `src/core/topple-moon.js`, so the
+  lift put there first made its test fail ("made from other scenes"), though no scene changed. The
+  rerun takes about 26 min (2026-11-21); the lift moved to its own `src/core/topple-moon-engine.js`
+  instead, and `topple-moon.js` is back as it was.
+- Release 11.10: `node tools/offline.js` (version dcc70016b654, 281 files), RELEASES.md's notes,
+  `node tools/release.js`: "Release 11.10 is ready". `npm test`: 823 of 823.

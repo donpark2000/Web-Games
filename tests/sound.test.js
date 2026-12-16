@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSound, RECIPES, SOUND_KEY } from '../src/ui/sounds.js';
+import { createSound, RECIPES, SOUND_KEY, ENGINE } from '../src/ui/sounds.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -17,8 +17,12 @@ function fakeContext({ state = 'running' } = {}) {
   const ctx = { currentTime: 10, sampleRate: 8000, state, destination: {}, nodes: 0, starts: [], ends: [], peaks: [] };
   const param = () => ({
     value: 0,
+    events: [],
     setValueAtTime(v) { if (!Number.isFinite(v)) throw new TypeError(`bad value ${v}`); },
     exponentialRampToValueAtTime(v, t) { if (!(v > 0) || !Number.isFinite(t)) throw new RangeError(`bad ramp ${v} at ${t}`); ctx.peaks.push(v); },
+    // (the engine's: like the real one, a time constant of 0 or less throws)
+    setTargetAtTime(v, t, tc) { if (!Number.isFinite(v) || !Number.isFinite(t) || !(tc > 0)) throw new RangeError(`bad target ${v} at ${t} (${tc})`); this.events.push({ v, t }); },
+    cancelScheduledValues(t) { this.events = this.events.filter(e => e.t < t); },
   });
   const node = extra => { ctx.nodes++; return { connect() {}, ...extra }; };
   const playable = () => {
@@ -60,9 +64,11 @@ function setupSound({ ctx = fakeContext(), storage = fakeStorage(), noAudio = fa
 // barrel bursting (2026-11-11: the building site's the developer's picks from the level 2 mockup v6; the rest Claude's).
 // chime and hoot: Star Light's glowing blocks and its owl (2026-11-12, Claude's).
 const NAMES = ['tick', 'thud', 'win', 'aww', 'tie', 'swish', 'shake', 'ding', 'uhoh', 'climb', 'wheee', 'ping', 'clack', 'clink', 'whoosh', 'knock', 'rustle', 'boing',
-  'plank', 'brick', 'ring', 'crash', 'clonk', 'crunch', 'iceknock', 'shatter', 'poof', 'barrel', 'splash', 'chime', 'hoot'];
+  'plank', 'brick', 'ring', 'crash', 'clonk', 'crunch', 'iceknock', 'shatter', 'poof', 'barrel', 'splash', 'chime', 'hoot',
+  // the moon lander's (Q121, 2026-12-15): a thruster's puff on ⇄, the clamp letting the ball go
+  'thrust', 'clamp'];
 
-test('sound: the thirty-one sounds, each scheduling audio that starts now and ends within 2 s', () => {
+test('sound: the thirty-three sounds, each scheduling audio that starts now and ends within 2 s', () => {
   assert.deepEqual(Object.keys(RECIPES).sort(), [...NAMES].sort());
   for (const name of NAMES) {
     const { s, ctx } = setupSound();
@@ -184,6 +190,70 @@ test('sound: a suspended context is resumed on a tap; sounds before that log the
   assert.ok(lines.includes('resumed {"from":"suspended","now":"running"}'), lines.join(' | '));
 });
 
+// The moon lander's engine (Q121, 11.10): a hum held up by the game each frame.
+test('sound: the engine: made at the first level, its fade always scheduled, level 0 lets it go', () => {
+  const { s, ctx, lines } = setupSound();
+  assert.equal(s.engine(0), false, 'nothing to stop');
+  assert.equal(ctx.nodes, 0, 'level 0 makes nothing');
+  const gains = [];
+  const make = ctx.createGain;
+  ctx.createGain = () => { const g = make(); gains.push(g); return g; };
+  assert.equal(s.engine(1), true);
+  assert.ok(lines.includes('engine on'), lines.join(' | '));
+  assert.ok(ctx.starts.length >= 3, `${ctx.starts.length} sources started: two saws and the noise`);
+  // its own gain (the first made for it, after the master): up to the level, then to 0 HOLD s on
+  const g = gains.find(x => x.gain.events.length).gain;   // the only gain it schedules: its own
+  const at = ctx.currentTime + 0.02;
+  assert.deepEqual(g.events.map(e => [+(e.t - at).toFixed(3), +e.v.toFixed(4)]), [[0, ENGINE.gain], [ENGINE.hold, 0]], 'up now, a fade scheduled');
+  // the next frame, the same level: nothing new until ENGINE.every has passed
+  const n = g.events.length;
+  s.engine(1);
+  assert.equal(g.events.length, n, 'the same level, at once: nothing scheduled');
+  ctx.currentTime += ENGINE.every + 0.01;
+  s.engine(1, 1);
+  const last = g.events.slice(-2);
+  assert.ok(Math.abs(last[0].v - ENGINE.gain * (1 + ENGINE.liftGain)) < 1e-9, `lifted: ${last[0].v}`);
+  assert.equal(last[1].v, 0, 'the fade moved on');
+  assert.ok(g.events.every((e, i, a) => i === 0 || e.t >= a[i - 1].t), 'the old fade cancelled, not left before the new level');
+  // level 0: faded and its sources stopped soon after
+  const ends = ctx.ends.length;
+  assert.equal(s.engine(0), false);
+  assert.ok(ctx.ends.length >= ends + 3, 'its sources stopped');
+  for (const t of ctx.ends.slice(ends)) assert.ok(t > ctx.currentTime && t < ctx.currentTime + 1, `stops at ${t}`);
+  assert.ok(lines.some(l => l.startsWith('engine off')), lines.join(' | '));
+  assert.equal(s.engine(0), false, 'stopping twice is nothing');
+  assert.equal(lines.filter(l => l.startsWith('engine off')).length, 1);
+});
+
+test('sound: the engine: silent when the sound is off; turning it off stops it; no Web Audio or bad values: nothing thrown', () => {
+  const { s, ctx, lines } = setupSound({ storage: fakeStorage({ [SOUND_KEY]: 'off' }) });
+  assert.equal(s.engine(1), false, 'off: no hum');
+  assert.equal(ctx.nodes, 0);
+  s.setOn(true);
+  assert.equal(s.engine(1), true);
+  const ends = ctx.ends.length;
+  s.setOn(false);
+  assert.ok(ctx.ends.length >= ends + 3, 'turning the sound off stops the hum');
+  assert.ok(lines.some(l => l.startsWith('engine off')), lines.join(' | '));
+  assert.equal(s.engine(1), false);
+  const none = setupSound({ noAudio: true });
+  assert.equal(none.s.engine(1), false);
+  const odd = setupSound();
+  assert.equal(odd.s.engine(NaN), false, 'NaN is level 0');
+  assert.equal(odd.s.engine(1, NaN), true, 'a NaN lift is 0');
+  assert.equal(odd.s.engine(5, 9), true, 'clamped');
+});
+
+test('sound: the engine: a context that throws is logged, not thrown, and tried again next time', () => {
+  const { s, ctx, lines } = setupSound();
+  const make = ctx.createOscillator;
+  ctx.createOscillator = () => { throw new Error('no oscillators'); };
+  assert.equal(s.engine(1), false);
+  assert.ok(lines.some(l => l.startsWith('engine failed')), lines.join(' | '));
+  ctx.createOscillator = make;
+  assert.equal(s.engine(1), true, 'tried again');
+});
+
 // Which sounds each game plays (developer, 2026-10-09), besides the
 // end-of-round one every game picks with endSound().
 const GAME_SOUNDS = {
@@ -222,7 +292,9 @@ const GAME_SOUNDS = {
     // Frosty Times' Hardest (2026-11-14): the snowman and a snowball hit, a soft poof (the snowflake iceknock, a hat knocked off boing)
     'poof',
     // Star Light (2026-11-12): a glowing block knocked (it shatters as ice), the owl's hoot
-    'chime', 'hoot'],
+    'chime', 'hoot',
+    // the moon's lander (Q121, 11.10): ⇄'s puff, the drop's clamp (its hum is sound.engine)
+    'thrust', 'clamp'],
 };
 
 test('sound: each game plays its agreed sounds, all real ones, and the end-of-round sound', async () => {
@@ -245,7 +317,7 @@ test('sound: each game plays its agreed sounds, all real ones, and the end-of-ro
     assert.deepEqual([...used].sort(), [...want].sort(), `${game}: sounds`);
     checked += want.length;
   }
-  assert.equal(checked, 61);   // (62 until Q116 dropped the map road: no "climb" for Topple!)
+  assert.equal(checked, 63);   // (62 until Q116 dropped the map road: no "climb" for Topple!; 61 until the lander's two, 11.10)
 });
 
 // 3 s: "Yes! 3!" 2 s, then "Watch me!" 1 s (developer, 2026-10-09; was

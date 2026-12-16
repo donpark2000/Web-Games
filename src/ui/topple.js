@@ -30,6 +30,7 @@ import {
   moonScene, newLander, flyStep, steerTo, turnNow, flyTo, dropPath, moonMode, showsRing, ringX,
   LANDER_Y, DROP_BELOW, MOON_BALL, STEER_PX, STEER_M, STEER_KEY, STEER_TAP, MOON_FIRST, TURN_PAST, MOON_G,
 } from '../core/topple-moon.js';
+import { engineLift } from '../core/topple-moon-engine.js';
 import { moonStar } from '../core/topple-moon-star.js';
 import { nameOf, endSound } from '../core/players.js';
 import { mergeSetup } from '../core/resume.js';
@@ -721,6 +722,7 @@ function showWait(on) {
 }
 function showSetup() {
   running = false;
+  sound.engine(0);
   playing = false;
   drag = null;
   mo.held = false; mo.keys.up = mo.keys.down = false;
@@ -1029,7 +1031,9 @@ function moonDrop(how) {
   if (r.blast) blastArm(dropped.body);
   thrownAt = performance.now();
   $('hint').hidden = true;
-  sound.play('whoosh', 0, { level: 0.35, quiet: true });
+  // the clamp letting go, then the whoosh (Q121, 11.10; until then the whoosh alone)
+  sound.play('clamp', 0, { quiet: true });
+  sound.play('whoosh', 0.06, { level: 0.35, quiet: true });
   L('drop', { ball: r.ball, how, mode: playMode(), at: [f.x, f.z].map(r2), vx: r2(f.vx), ringX: r2(aimNow.x), toward: aimNow.hit == null ? 'ground' : aimNow.hit < 0 ? 'ledge' : `block ${aimNow.hit}`, ringShown: showsRing(playMode(), r.ball - 1), ...(tut ? { tutorial: tut.world } : {}) });
   renderTally();
   resume.keep();
@@ -1039,7 +1043,7 @@ function moonDrop(how) {
 function moonTurn(how, dir = 0) {
   if (!onMoon() || !round || round.result) return false;
   const f = mo.f, turned = dir ? flyTo(f, dir) : (turnNow(f), true);
-  if (turned) L('lander: turn', { how, at: r2(f.x), heading: f.dir > 0 ? 'right' : 'left' });
+  if (turned) { sound.play('thrust', 0, { quiet: true }); L('lander: turn', { how, at: r2(f.x), heading: f.dir > 0 ? 'right' : 'left' }); }
   return turned;
 }
 // The moon's sounds: a block knocked (a metal clonk; each level's target its own knock,
@@ -1069,6 +1073,8 @@ function moonEvents(W) {
 function moonTick(dt, draw) {
   const f = mo.f, t0 = performance.now();
   const ends = flyStep(f, dt, mo.scene.span);
+  // the engine's hum while the scene is played (Q121, 11.10), higher while it's steered or turning
+  sound.engine(round.result ? 0 : 1, engineLift(f));
   if (ends === 'turned') L('lander turns at the end', { at: r2(f.x), ringX: r2(ringX(f)) });
   else if (ends === 'waits') L('lander waits at the end for ⇄ (the tutorial)', { at: r2(f.x), ringX: r2(ringX(f)) });
   const kz = (mo.keys.down ? 1 : 0) - (mo.keys.up ? 1 : 0);
@@ -1342,6 +1348,7 @@ function frame(now) {
 }
 
 function tick(dt, draw = true) {
+  if (!round || busy || !onMoon()) sound.engine(0);   // (its hum fades by itself too, frames or not)
   if (!round || busy) return;
   if (onMoon()) { moonTick(dt, draw); return; }
   const t0 = performance.now();

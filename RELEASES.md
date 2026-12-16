@@ -9,6 +9,14 @@ fingerprint, the last part of the home page's version line.
 
 The Topple Lab's releases are at the end, under "Topple Lab".
 
+## 11.10 (2026-12-15, version dcc70016b654)
+
+Topple!: the moon's lander makes sounds of its own.
+
+- **Its engine hums** while you play a moon scene: low and soft, under the knocks and crashes, a little higher and louder while you steer it or it turns round. It stops when the scene is won or lost, and when you leave for the map.
+- **⇄ gives a thruster's puff** as the lander turns round.
+- **The drop clunks:** the clamp letting go of the ball, then the whoosh as before.
+
 ## 11.9 (2026-12-15, version c5090fe3aa1f)
 
 Topple! gets the Topple Lab's new look, a way to open every level for testing, and shooting stars you can see on the moon.

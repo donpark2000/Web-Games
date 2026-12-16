@@ -3197,6 +3197,17 @@ private; the toy house with bounce shots rejected). Release 11.0.
   so when a scene is picked up again). Each target its own knock: glass, a crystal's
   chime, a boulder's crunch, a drum's thunk; a burst, a shatter and a pop their own
   sounds.
+- **The lander's sounds** (Q121, site 11.10; developer, 2026-12-15: the moon's sounds
+  "seem fine", what would be useful to add; the lander was the one thing silent): **its
+  engine hums** while a scene is played, low and soft under the other sounds, a little
+  higher and louder while it's steered or turning (`sound.engine(level, lift)` each
+  frame; the lift from `src/core/topple-moon-engine.js`); it stops when the scene is won
+  or lost, off the moon, on the setup screen, and fades by itself 0.35 s after the
+  frames stop (a hidden page). **⇄ puffs** (`thrust`), and **the drop clunks** (`clamp`:
+  the clamp letting go) with the whoosh after it. No background hum the whole time
+  (Claude: tiresome over many scenes). Measured (loudest 50 ms RMS, as SITE_GAIN): the
+  hum 0.015 (0.023 lifted; 0.011 above 200 Hz, a phone's speaker), the puff 0.038, the
+  clamp 0.034; the owl 0.037, a clonk 0.045.
 - **The map:** levels 6-10 continue the road past the Moon's gate, numbered 1-5 (see
   The map, Worlds), **each in its own colour, matched to its look** (Q138, 11.5;
   until then two dark navies in turn, hard to tell from Star Light's): Landing Zone
@@ -3214,7 +3225,7 @@ private; the toy house with bounce shots rejected). Release 11.0.
   `lander: turn`, `lander turns at the end`, `drop would hit block`, `drop`
   (where, the ring, what it's heading for), `drop refused`, `block down`,
   `key`; `moon: burst`, `moon: shatter`, `moon: pop` (block, material, where,
-  speed: Q125).
+  speed: Q125); the sound log's `engine on`, `engine off` (seconds it ran: Q121).
 
 ## Later
 

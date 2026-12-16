@@ -13,6 +13,7 @@ import {
   MOON_MATS, LEVEL_TARGETS, ROLL_M, BURST_R, POP_S,
 } from '../src/core/topple-moon.js';
 import { createMoonWorld } from '../src/core/topple-moon-world.js';
+import { engineLift, LIFT_STEER } from '../src/core/topple-moon-engine.js';
 import {
   LEVELS, MAX_LEVEL, PARK_LEVELS, SCENES, isMoonLevel, createGame, sceneOver, switchLevel, isOpen,
   newRound, useBall, update, glowWait, glowsBy, READY_AFTER, GLOW_WAIT, GLOW_STILL_MAX,
@@ -113,6 +114,35 @@ test('moon: the lander flies to and fro, turning once the ring is past the struc
   assert.equal(steerTo(g, -20), Z_FAR); assert.equal(steerTo(g, 0), Z_NEAR); assert.equal(steerTo(g, -4.2), -4.2);
   for (let i = 0; i < 120; i++) flyStep(g, 1 / 60, [-50, 50]);
   assert.ok(Math.abs(g.z - -4.2) < 0.05, `it glides to where it's steered: ${g.z}`);
+});
+
+test('moon: the engine (Q121, 11.10): its lift 0 in straight flight, 1 as it turns or is steered, easing back; never NaN', () => {
+  const span = [-50, 50];
+  for (const speed of [1, 1.35, 1.7]) {
+    const f = newLander(span, speed); f.x = 0;
+    for (let i = 0; i < 60 * 5; i++) flyStep(f, 1 / 60, span);
+    assert.ok(engineLift(f) < 0.01, `${speed}: straight flight: ${engineLift(f)}`);
+    turnNow(f);
+    assert.ok(engineLift(f) > 0.99, `${speed}: just turned: ${engineLift(f)}`);
+    const lifts = [];
+    for (let i = 0; i < 60 * 8; i++) { flyStep(f, 1 / 60, span); if (i % 60 === 59) lifts.push(engineLift(f)); }
+    assert.ok(lifts.every((l, i) => i === 0 || l <= lifts[i - 1] + 1e-9), `${speed}: easing back: ${lifts.map(l => l.toFixed(2))}`);
+    assert.ok(lifts[lifts.length - 1] < 0.1, `${speed}: about done after 8 s: ${lifts[lifts.length - 1]}`);
+    // its speed eases to the ring's over the fall time (2.09 s): e^(-2 / 2.09) of the turn left at 2 s
+    assert.ok(Math.abs(lifts[1] - Math.exp(-2 / fallTime())) < 0.02, `${speed}: at 2 s: ${lifts[1]}`);
+  }
+  // steered: 1 from LIFT_STEER m off, half at half that, back to 0 as it glides there
+  const g = newLander(span, 1); g.x = 0;
+  for (let i = 0; i < 60 * 5; i++) flyStep(g, 1 / 60, span);
+  steerTo(g, g.z - LIFT_STEER / 2);
+  assert.ok(Math.abs(engineLift(g) - 0.5) < 1e-9, `half: ${engineLift(g)}`);
+  steerTo(g, Z_FAR);
+  assert.equal(engineLift(g), 1, 'far off: 1, no more');
+  for (let i = 0; i < 60 * 4; i++) flyStep(g, 1 / 60, span);
+  assert.ok(engineLift(g) < 0.01, `there: ${engineLift(g)}`);
+  // the tutorial's lander waiting at an end (ringV 0); a lander with no speed: no NaN
+  assert.equal(engineLift({ x: 0, vx: 0, ringV: 0, speed: 0, z: -5, zT: -5 }), 0);
+  assert.ok(Number.isFinite(engineLift({ x: 0, vx: 1, ringV: 0, speed: 1, z: -5, zT: -5 })));
 });
 
 test('moon: the drop\'s path: straight down from under the lander with its speed; it meets the first block in its way', () => {
@@ -408,6 +438,13 @@ test('moon page: its own canvas, the turn button by the pad, the keys, the lit b
   assert.match(draw, /import \{ levelLook \} from '\.\/topple-moon-looks\.js';/);
   assert.match(draw, /const look = levelLook\(THREE, S, level, /);
   for (const n of [6, 7, 8, 9, 10]) assert.match(looks, new RegExp(`level === ${n}`), `level ${n}'s own look`);
+  // Q121 (11.10): the lander's sounds: the hum every frame while the scene is played, lifted as it
+  // works; stopped off the moon and at the setup screen; ⇄'s puff; the drop's clamp, then the whoosh
+  assert.match(js, /const ends = flyStep\(f, dt, mo\.scene\.span\);\s*\/\/[^\n]*\n\s*sound\.engine\(round\.result \? 0 : 1, engineLift\(f\)\);/, 'the hum every moon frame');
+  assert.match(js, /if \(!round \|\| busy \|\| !onMoon\(\)\) sound\.engine\(0\);/, 'no hum off the moon');
+  assert.match(js, /function showSetup\(\) \{\s*running = false;\s*sound\.engine\(0\);/, 'no hum on the setup screen');
+  assert.match(js, /if \(turned\) \{ sound\.play\('thrust', 0, \{ quiet: true \}\); L\('lander: turn'/, 'the puff with each ⇄');
+  assert.match(js, /sound\.play\('clamp', 0, \{ quiet: true \}\);\s*sound\.play\('whoosh', 0\.06, \{ level: 0\.35, quiet: true \}\);/, 'the clamp, then the whoosh');
   assert.match(js, /const MOON_KNOCK = \{ panel: 'ring', glass: 'iceknock', crystal: 'chime', boulder: 'crunch', drum: 'barrel' \};/);
   assert.match(js, /moonEvents\(moonWorld\);/, 'the targets\' events heard every frame');
   assert.match(js, /L\(`moon: \$\{e\.what\}`, \{ block: e\.i, mat: e\.mat, at: e\.at\.map\(r2\), v: r2\(e\.v\), t: r2\(round\.t\) \}\);/, 'each logged');

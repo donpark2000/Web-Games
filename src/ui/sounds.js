@@ -152,6 +152,10 @@ export const RECIPES = {
   // "hoo", then "hoo-hoo", each a falling note with a little breath.
   chime: (k, t, l = 1) => site(k, 'chime', g => { const b = [1047, 1175, 1319, 1568, 1760][Math.floor(Math.random() * 5)]; [1, 2.76, 5.4].forEach((m, i) => g.tone(t, b * m, { dur: 0.9 / (1 + i * 1.5), peak: (0.06 + 0.16 * l) / (1 + i * 2), attack: 0.002 })); }),
   hoot: (k, t) => site(k, 'hoot', g => { [[0, 0.42], [0.62, 0.16], [0.82, 0.38]].forEach(([dt, dur]) => { g.tone(t + dt, 392, { to: 350, dur, peak: 0.22, attack: 0.05 }); g.noise(t + dt, { dur, peak: 0.03, f: 400, q: 3, attack: 0.05 }); }); }),
+  // The moon's lander (Q121, 2026-12-15, Claude's): a thruster's puff as ⇄ turns it round, and
+  // the clamp letting go of the ball (a short metal clunk, the whoosh after it).
+  thrust: (k, t) => site(k, 'thrust', g => { g.noise(t, { dur: 0.32, peak: 0.35, type: 'lowpass', f: 2200, to: 350, attack: 0.012 }); g.noise(t, { dur: 0.12, peak: 0.12, type: 'highpass', f: 3500, attack: 0.005 }); g.tone(t, 95, { to: 70, dur: 0.2, peak: 0.12, attack: 0.01 }); }),
+  clamp: (k, t) => site(k, 'clamp', g => { g.tone(t, 190, { type: 'triangle', to: 120, dur: 0.09, peak: 0.35, attack: 0.002 }); g.noise(t, { dur: 0.015, peak: 0.25, f: 2600, q: 3 }); [940, 1530].forEach((f, i) => g.tone(t + 0.005, f, { dur: 0.16 / (1 + i), peak: 0.06 / (1 + i), attack: 0.002 })); }),
   splash: (k, t) => site(k, 'splash', g => { g.noise(t, { dur: 0.04, peak: 0.3, f: 1200, q: 2 }); g.tone(t, 80, { to: 45, dur: 0.2, peak: 0.25 }); g.noise(t + 0.02, { dur: 0.7, peak: 0.3, f: 2600, to: 500, q: 0.8, attack: 0.02 }); g.rattle(t + 0.15, 20, 0.7, 1500, 4500, 0.06); }),
 };
 
@@ -178,12 +182,69 @@ function site(k, name, play) {
 // The kit made for a context (for measuring a sound offline: window.topple's soundLevels).
 export const kitFor = (ctx, out, noiseBuf) => kit(ctx, out, noiseBuf);
 
+// The moon lander's engine (Q121, 2026-12-15): a low hum with a rush of noise, for as long as
+// the game keeps it up. set(level, lift, t): level 0-1; lift 0-1 while it's steered or turning
+// (a little higher and louder). Each set schedules, on the audio clock, a fade to nothing HOLD s
+// later, so a page that stops calling (hidden, the map, a scene over) goes quiet on its own,
+// with no timer. Its notes are above about 140 Hz (the saw's harmonics, the noise's band): a
+// phone's speaker plays little below that.
+export const ENGINE = { f: 70, rise: 0.15, cut: 600, cutRise: 500, gain: 0.1, liftGain: 0.4, hold: 0.35, ease: 0.08, every: 0.1 };
+export function engineFor(ctx, out, noiseBuf) {
+  const E = ENGINE, t0 = ctx.currentTime;
+  const g = ctx.createGain(), lp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+  g.gain.value = 0;
+  g.connect(out);
+  lp.type = 'lowpass'; lp.frequency.value = E.cut; lp.Q.value = 1.2;
+  lp.connect(g);
+  const saws = [1, 1.013].map(m => {
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = E.f * m;
+    og.gain.value = 0.5;
+    o.connect(og); og.connect(lp);
+    return { o, m };
+  });
+  const n = ctx.createBufferSource();
+  n.buffer = noiseBuf; n.loop = true;
+  bp.type = 'bandpass'; bp.frequency.value = 450; bp.Q.value = 0.7;
+  ng.gain.value = 0.6;
+  n.connect(bp); bp.connect(ng); ng.connect(g);
+  const sources = [...saws.map(s => s.o), n];
+  for (const s of sources) s.start(t0);
+  let was = null, at = -1, stopped = false;
+  return {
+    set(level, lift = 0, t = ctx.currentTime) {
+      if (stopped) return false;
+      level = Math.min(1, Math.max(0, level || 0)); lift = Math.min(1, Math.max(0, lift || 0));
+      const gain = level * E.gain * (1 + E.liftGain * lift), key = `${gain.toFixed(4)} ${lift.toFixed(2)}`;
+      // the same as last time and its fade still well ahead: nothing to schedule
+      if (key === was && t - at < E.every) return true;
+      if (key !== was) {
+        for (const { o, m } of saws) o.frequency.setTargetAtTime(E.f * m * (1 + E.rise * lift), t, E.ease);
+        lp.frequency.setTargetAtTime(E.cut + E.cutRise * lift, t, E.ease);
+      }
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(gain, t, E.ease);
+      g.gain.setTargetAtTime(0, t + E.hold, E.ease);
+      was = key; at = t;
+      return true;
+    },
+    // Fades out now and stops `after` s later (the nodes let go).
+    stop(t = ctx.currentTime, after = 0.4) {
+      if (stopped) return;
+      stopped = true;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(0, t, E.ease / 2);
+      for (const s of sources) s.stop(t + after);
+    },
+  };
+}
+
 // makeContext: () => an AudioContext, or null where there is none.
 // storage: localStorage or null. log(msg, data): the debug log.
 export function createSound({ makeContext, storage = null, log = () => {} }) {
   let on = true;
   try { on = storage?.getItem(SOUND_KEY) !== 'off'; } catch { /* blocked: on, as when nothing is kept */ }
-  let ctx = null, tools = null, broken = false;
+  let ctx = null, tools = null, broken = false, master = null, noiseBuf = null;
 
   // The audio context, made on first use. Browsers only let sound start
   // after a tap, so the page calls unlock() on every tap (resuming a
@@ -193,13 +254,14 @@ export function createSound({ makeContext, storage = null, log = () => {} }) {
     try {
       ctx = makeContext ? makeContext() : null;
       if (!ctx) throw new Error('no Web Audio in this browser');
-      const master = ctx.createGain();
+      master = ctx.createGain();
       master.gain.value = 0.5;
       master.connect(ctx.destination);
       const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       tools = kit(ctx, master, buf);
+      noiseBuf = buf;
       log('ready', { state: ctx.state, rate: ctx.sampleRate });
     } catch (e) {
       broken = true;
@@ -237,6 +299,7 @@ export function createSound({ makeContext, storage = null, log = () => {} }) {
     on = !!value;
     try { storage?.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { log('on/off not kept on this device (storage refused)'); }
     log(on ? 'turned on' : 'turned off');
+    if (!on) engine(0);
     if (on) { unlock(); play('tick'); }
   }
   // A soft note of `freq` Hz, about `seconds` long (at least 0.25 s), now
@@ -256,7 +319,26 @@ export function createSound({ makeContext, storage = null, log = () => {} }) {
     log('note', ctx.state === 'running' ? { freq } : { freq, state: ctx.state });
     return true;
   }
+  // The lander's engine (ENGINE above), called every frame while it flies: level 0-1, lift 0-1.
+  // Made at the first level above 0 (logged "engine on"); level 0 fades it and lets its nodes go
+  // ("engine off"), as does turning the sound off. Returns true while it sounds.
+  let eng = null, engAt = 0;
+  function engine(level, lift = 0) {
+    if (!(level > 0)) {
+      if (eng) { eng.stop(); eng = null; log('engine off', { s: +(ctx.currentTime - engAt).toFixed(1) }); }
+      return false;
+    }
+    if (!on || !audio()) return false;
+    try {
+      if (!eng) { eng = engineFor(ctx, master, noiseBuf); engAt = ctx.currentTime; log('engine on', ctx.state === 'running' ? undefined : { state: ctx.state }); }
+      return eng.set(level, lift, ctx.currentTime + LEAD);
+    } catch (e) {
+      log('engine failed', { error: String(e.message ?? e) });
+      eng = null;
+      return false;
+    }
+  }
   // Another tab changed it (the storage event): follow, without saving again.
-  function follow(value) { on = value !== 'off'; log(on ? 'turned on (another tab)' : 'turned off (another tab)'); }
-  return { play, note, unlock, setOn, follow, get on() { return on; } };
+  function follow(value) { on = value !== 'off'; log(on ? 'turned on (another tab)' : 'turned off (another tab)'); if (!on) engine(0); }
+  return { play, note, unlock, setOn, follow, engine, get on() { return on; } };
 }
